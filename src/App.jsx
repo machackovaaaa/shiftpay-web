@@ -3306,13 +3306,13 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
             width: 34,
             height: 34,
             borderRadius: 11,
-            background: darkMode ? "var(--sp-purple-soft)" : "var(--sp-orange-soft)",
+            background: darkMode ? C.blue : "var(--sp-blue-soft)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             flexShrink: 0,
           }}>
-            {darkMode ? <Moon size={17} color={C.purple} /> : <Sun size={17} color={C.orange} />}
+            {darkMode ? <Moon size={17} color="#fff" /> : <Sun size={17} color={C.blue} />}
           </div>
           <div style={{ flex: 1 }}>
             <p style={{ fontSize: 15, color: C.ink, margin: 0 }}>Tmavý režim</p>
@@ -3336,7 +3336,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
 
       </div>
       <div className="spay-settings-b">
-      <div className="spay-settings-tip"><MascotCard pose="ukazuje" title="Tip od Spaye" text={"Nastav si u brigády na DPP měsíční limit a Spay tě pohlídá, ať nepřekročíš hranici bez odvodů."} /></div>
+      <div className="spay-settings-tip"><MascotCard pose="ukazuje" title="Tip od Spay" text={"Nastav si u brigády na DPP měsíční limit a Spay tě pohlídá, ať nepřekročíš hranici bez odvodů."} /></div>
       <SectionHeader>Typy směn</SectionHeader>
       <GroupedList>
         {shiftTypes.map((t, i) => {
