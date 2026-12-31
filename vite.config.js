@@ -7,13 +7,13 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon-192.png", "icon-512.png"],
+      includeAssets: ["icon-192.png", "icon-512.png", "maskot/*.png", "landing/*.jpg"],
       manifest: {
-        name: "ShiftPay",
-        short_name: "ShiftPay",
+        name: "Spay",
+        short_name: "Spay",
         description: "Evidence směn, mzdy a dýšek",
-        theme_color: "#2B1F3D",
-        background_color: "#FAF9FC",
+        theme_color: "#0A6FE6",
+        background_color: "#F4F8FF",
         display: "standalone",
         start_url: "/",
         icons: [

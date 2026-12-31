@@ -3,21 +3,22 @@ import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIco
 import { supabase } from "./lib/supabase";
 import { computeHours, computePay, hoursForShift, payForShift, effectivePauseMin, isLiveShift, liveElapsedLabel, rawDurationLabel, fmtK, typeLabel } from "./lib/calc";
 import Login from "./components/Login";
+import Landing from "./components/Landing";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import ExcelJS from "exceljs";
 
-const FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif";
+const FONT = "'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
 const C = {
   bg: "var(--sp-bg)", card: "var(--sp-card)", ink: "var(--sp-ink)", sub: "var(--sp-sub)", line: "var(--sp-line)",
-  blue: "#007AFF", green: "#34C759", orange: "#FF9500", purple: "#5E5CE6", red: "#FF3B30",
-  black: "#000000",
+  blue: "#0A6FE6", green: "#34C759", orange: "#FF9500", purple: "#5E5CE6", red: "#FF3B30",
+  black: "#000000", navy: "#0B2A5B",
 };
 const ICONS = { Sun, Sunset, Moon, Clock };
 const ICON_COLORS = { Sun: C.orange, Sunset: C.blue, Moon: C.purple, Clock: "#8E8E93" };
 const EMPLOYER_ICONS = { Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Coins };
 const EMPLOYER_ICON_LABELS = { Briefcase: "Kancelář", Megaphone: "Marketing", Martini: "Barman", UtensilsCrossed: "Servírka", Coffee: "Barista", ShoppingBag: "Prodejna", Truck: "Rozvoz", Wrench: "Manuální", Coins: "Jiné" };
-const EMPLOYER_COLORS = ["#007AFF", "#34C759", "#FF9500", "#5E5CE6", "#FF3B30", "#FF2D55", "#30B0C7", "#8E8E93"];
+const EMPLOYER_COLORS = ["#0A6FE6", "#34C759", "#FF9500", "#5E5CE6", "#FF3B30", "#FF2D55", "#30B0C7", "#8E8E93"];
 const DEFAULT_SHIFT_TYPES = [
   { name: "Ranní", start_time: "06:00", end_time: "14:00", pause_min: 30, surcharge_pct: 0, icon: "Sun" },
   { name: "Odpolední", start_time: "14:00", end_time: "22:00", pause_min: 30, surcharge_pct: 0, icon: "Sunset" },
@@ -169,6 +170,8 @@ function SpayBadge() {
 }
 
 function TopBrandBar() {
+  return null;
+  // eslint-disable-next-line no-unreachable
   return (
     <div style={{ position: "sticky", top: 0, zIndex: 5, background: "var(--sp-bar)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)", borderBottom: `0.5px solid ${C.line}`, padding: "8px 0", display: "flex", justifyContent: "center" }}>
       <SpayBadge />
@@ -246,11 +249,11 @@ function AddShiftSheet({ userId, employers, shiftTypes, onClose, onSaved, initia
 
   const submit = async () => {
     if (!date || !employerId || !startTime || !endTime) {
-      setError("Vyplň datum, zaměstnavatele a čas směny.");
+      setError("Vyplň datum, zaměstnavatele a čas směny.");
       return;
     }
     if (!fallbackShiftType?.id) {
-      setError("Nejdřív je potřeba mít v Nastavení alespoň jeden typ směny.");
+      setError("Nejdřív je potřeba mít v Nastavení alespoň jeden typ směny.");
       return;
     }
 
@@ -282,7 +285,7 @@ function AddShiftSheet({ userId, employers, shiftTypes, onClose, onSaved, initia
     return (
       <Sheet title="Přidat směnu" onClose={onClose}>
         <p style={{ fontSize: 15, color: C.sub }}>
-          Nejdřív přidej alespoň jednoho zaměstnavatele v Nastavení.
+          Nejdřív přidej alespoň jednoho zaměstnavatele v Nastavení.
         </p>
       </Sheet>
     );
@@ -343,7 +346,7 @@ function AddShiftSheet({ userId, employers, shiftTypes, onClose, onSaved, initia
           />
           {Number(consumptionAmount) > 0 && (
             <p style={{ fontSize: 11, color: C.sub, margin: "5px 0 0" }}>
-              Sleva {Number(employer?.employee_discount_pct) || 0} % · z výplaty se odečte {fmtK(consumptionDeduction({ consumption_amount: consumptionAmount }, employer))} Kč
+              Sleva {Number(employer?.employee_discount_pct) || 0} % · z výplaty se odečte {fmtK(consumptionDeduction({ consumption_amount: consumptionAmount }, employer))} Kč
             </p>
           )}
         </Field>
@@ -388,7 +391,7 @@ function StartShiftSheet({ userId, employers, shiftTypes, onClose, onSaved }) {
   const effectivePause = pauseMin !== null ? pauseMin : (shiftType?.pause_min || 0);
 
   const submit = async () => {
-    if (!employerId || !shiftTypeId) { setError("Vyber zaměstnavatele a typ směny."); return; }
+    if (!employerId || !shiftTypeId) { setError("Vyber zaměstnavatele a typ směny."); return; }
     const now = new Date();
     const { error: err } = await supabase.from("shifts").insert({
       user_id: userId, employer_id: employerId, shift_type_id: shiftTypeId,
@@ -401,7 +404,7 @@ function StartShiftSheet({ userId, employers, shiftTypes, onClose, onSaved }) {
   };
 
   if (employers.length === 0) {
-    return <Sheet title="Spustit směnu" onClose={onClose}><p style={{ fontSize: 15, color: C.sub }}>Nejdřív přidej alespoň jednoho zaměstnavatele v Nastavení.</p></Sheet>;
+    return <Sheet title="Spustit směnu" onClose={onClose}><p style={{ fontSize: 15, color: C.sub }}>Nejdřív přidej alespoň jednoho zaměstnavatele v Nastavení.</p></Sheet>;
   }
 
   return (
@@ -480,7 +483,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
 
   const submit = async () => {
     if (!name.trim() || !rate || Number(rate) <= 0) {
-      setError("Vyplň název a hodinovou sazbu.");
+      setError("Vyplň název a hodinovou sazbu.");
       return;
     }
 
@@ -638,7 +641,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
           <div style={{ width: 44, height: 26, borderRadius: 13, background: trackTips ? C.green : C.line, position: "relative", transition: "background 0.15s" }}>
             <div style={{ width: 22, height: 22, borderRadius: "50%", background: "#fff", position: "absolute", top: 2, left: trackTips ? 20 : 2, transition: "left 0.15s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
           </div>
-          <span style={{ fontSize: 13, color: C.sub }}>{trackTips ? "evidovat u směn" : "neevidovat"}</span>
+          <span style={{ fontSize: 13, color: C.sub }}>{trackTips ? "evidovat u směn" : "neevidovat"}</span>
         </button>
       </Field>
 
@@ -651,11 +654,11 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
           <div style={{ width: 44, height: 26, borderRadius: 13, background: trackBonus ? C.green : C.line, position: "relative", transition: "background 0.15s" }}>
             <div style={{ width: 22, height: 22, borderRadius: "50%", background: "#fff", position: "absolute", top: 2, left: trackBonus ? 20 : 2, transition: "left 0.15s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
           </div>
-          <span style={{ fontSize: 13, color: C.sub }}>{trackBonus ? "evidovat u směn" : "neevidovat"}</span>
+          <span style={{ fontSize: 13, color: C.sub }}>{trackBonus ? "evidovat u směn" : "neevidovat"}</span>
         </button>
       </Field>
 
-      <Field label="Jídlo / pití strhávané z výplaty">
+      <Field label="Jídlo / pití strhávané z výplaty">
         <button
           onClick={() => setTrackConsumption((v) => !v)}
           type="button"
@@ -664,7 +667,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
           <div style={{ width: 44, height: 26, borderRadius: 13, background: trackConsumption ? C.green : C.line, position: "relative", transition: "background 0.15s" }}>
             <div style={{ width: 22, height: 22, borderRadius: "50%", background: "#fff", position: "absolute", top: 2, left: trackConsumption ? 20 : 2, transition: "left 0.15s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
           </div>
-          <span style={{ fontSize: 13, color: C.sub }}>{trackConsumption ? "evidovat u směn" : "neevidovat"}</span>
+          <span style={{ fontSize: 13, color: C.sub }}>{trackConsumption ? "evidovat u směn" : "neevidovat"}</span>
         </button>
       </Field>
 
@@ -680,7 +683,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
             placeholder="např. 50"
           />
           <p style={{ fontSize: 11, color: C.sub, margin: "5px 0 0" }}>
-            Např. při slevě 50 % a útratě 200 Kč se z výplaty odečte 100 Kč.
+            Např. při slevě 50 % a útratě 200 Kč se z výplaty odečte 100 Kč.
           </p>
         </Field>
       )}
@@ -839,7 +842,7 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
 
   const save = async () => {
     if (!date || !employerId || !shiftTypeId) {
-      setError("Vyplň datum, zaměstnavatele a typ směny.");
+      setError("Vyplň datum, zaměstnavatele a typ směny.");
       return;
     }
     setSaving(true);
@@ -969,7 +972,7 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
           />
           {Number(consumptionAmount) > 0 && (
             <p style={{ fontSize: 11, color: C.sub, margin: "5px 0 0" }}>
-              Sleva {Number(employer?.employee_discount_pct) || 0} % · z výplaty se odečte {fmtK(consumptionDeduction({ consumption_amount: consumptionAmount }, employer))} Kč
+              Sleva {Number(employer?.employee_discount_pct) || 0} % · z výplaty se odečte {fmtK(consumptionDeduction({ consumption_amount: consumptionAmount }, employer))} Kč
             </p>
           )}
         </Field>
@@ -1130,6 +1133,18 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, onOpenSetting
     .sort((a, b) => a.shift_date.localeCompare(b.shift_date))
     .slice(0, 3);
 
+  const dppLimits = employers
+    .filter((e) => (e.type || "DPP") === "DPP" && Number(e.monthly_limit) > 0)
+    .map((e) => {
+      const used = workedShifts
+        .filter((s) => s.employer_id === e.id)
+        .reduce((sum, s) => {
+          const st = shiftTypes.find((t) => t.id === s.shift_type_id);
+          return st ? sum + payForShift(s, e, resolvedShiftType(s, st)) : sum;
+        }, 0);
+      return { id: e.id, name: e.name || "Brigáda", limit: Number(e.monthly_limit), used };
+    });
+
   const tile = (label, value, bg, color = C.ink) => (
     <div style={{
       background: bg,
@@ -1168,65 +1183,79 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, onOpenSetting
             })}
           </select>
 
-          <ProfileButton onClick={onOpenSettings} />
         </div>
       </div>
 
       <div className="spay-overview-forecast" style={{
         margin: "22px 16px 0",
-        background: "linear-gradient(135deg, var(--sp-purple-soft) 0%, var(--sp-blue-soft) 100%)",
-        borderRadius: 18,
+        background: C.blue,
+        borderRadius: 22,
         padding: "18px 18px 16px",
-        boxShadow: "0 1px 0 rgba(0,0,0,0.03)",
+        color: "#fff",
+        boxShadow: "0 12px 28px rgba(10,111,230,0.22)",
       }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-          <div>
-            <p style={{ fontSize: 12, color: C.ink, fontWeight: 600, margin: "0 0 6px" }}>Odhad výplaty do konce měsíce</p>
-            <p style={{ fontSize: 31, fontWeight: 700, color: C.ink, margin: 0, letterSpacing: "-0.03em" }}>{fmtK(estimatedTotal)} Kč</p>
-            <p style={{ fontSize: 11, color: C.sub, margin: "5px 0 0" }}>Na základě odpracovaných a plánovaných směn</p>
+        <p style={{ fontSize: 12, fontWeight: 500, opacity: 0.88, margin: "0 0 6px" }}>Odhad výplaty do konce měsíce</p>
+        <p style={{ fontSize: 34, fontWeight: 800, margin: 0, letterSpacing: "-0.03em" }}>{fmtK(estimatedTotal)} Kč</p>
+        <p style={{ fontSize: 11, opacity: 0.72, margin: "4px 0 0" }}>Z odpracovaných a naplánovaných směn</p>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 }}>
+          <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 12, padding: "9px 11px" }}>
+            <p style={{ fontSize: 11, opacity: 0.85, margin: 0 }}>Vyděláno</p>
+            <p style={{ fontSize: 16, fontWeight: 700, margin: "2px 0 0" }}>{fmtK(workedTotals.total)} Kč</p>
           </div>
-          <div style={{ width: 40, height: 40, borderRadius: 14, background: "rgba(255,255,255,0.55)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Coins size={19} color={C.blue} />
-          </div>
-        </div>
-        <div style={{ height: 1, background: "rgba(0,0,0,0.06)", margin: "14px 0 12px" }} />
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-          <div>
-            <p style={{ fontSize: 10, color: C.sub, margin: "0 0 2px" }}>Aktuálně vyděláno</p>
-            <p style={{ fontSize: 15, fontWeight: 700, color: C.green, margin: 0 }}>{fmtK(workedTotals.total)} Kč</p>
-          </div>
-          <div>
-            <p style={{ fontSize: 10, color: C.sub, margin: "0 0 2px" }}>Ještě naplánováno</p>
-            <p style={{ fontSize: 15, fontWeight: 700, color: C.blue, margin: 0 }}>{fmtK(plannedTotals.total)} Kč</p>
+          <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 12, padding: "9px 11px" }}>
+            <p style={{ fontSize: 11, opacity: 0.85, margin: 0 }}>Naplánováno</p>
+            <p style={{ fontSize: 16, fontWeight: 700, margin: "2px 0 0" }}>{fmtK(plannedTotals.total)} Kč</p>
           </div>
         </div>
       </div>
 
-      <div className="spay-overview-summary" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 18, padding: "15px" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Calendar size={17} color={C.blue} />
-            <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Souhrn měsíce</p>
-          </div>
-        </div>
+      <div className="spay-overview-summary" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
+        <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: "0 0 12px" }}>Souhrn měsíce</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
-          {tile("Počet směn", String(workedShifts.length), "var(--sp-blue-soft)", C.blue)}
-          {tile("Odpracováno", `${Math.round(monthHours * 10) / 10} h`, "var(--sp-teal-soft)", "var(--sp-teal-text)")}
+          {tile("Směny", String(workedShifts.length), "var(--sp-muted-card)")}
+          {tile("Odpracováno", `${String(Math.round(monthHours * 10) / 10).replace(".", ",")} h`, "var(--sp-muted-card)")}
           {tile("Mzda", `${fmtK(wageTotal)} Kč`, "var(--sp-wage-soft)", "var(--sp-wage-text)")}
+          {tile("Dýška", `${fmtK(tipsTotal)} Kč`, "var(--sp-muted-card)")}
+          {tile("Bonusy", `${fmtK(bonusesTotal)} Kč`, "var(--sp-muted-card)")}
+          {tile("Jídlo / pití", `−${fmtK(deductionsTotal)} Kč`, "var(--sp-muted-card)", "var(--sp-deduction-text)")}
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 8, marginTop: 8 }}>
-          {tile("Dýška", `${fmtK(tipsTotal)} Kč`, "var(--sp-tip-soft)", "var(--sp-tip-text)")}
-          {tile("Bonusy", `${fmtK(bonusesTotal)} Kč`, "var(--sp-bonus-soft)", "var(--sp-bonus-text)")}
-          {tile("Jídlo / pití", `−${fmtK(deductionsTotal)} Kč`, "var(--sp-deduction-soft)", "var(--sp-deduction-text)")}
-          {tile("Celkem", `${fmtK(monthTotal)} Kč`, "var(--sp-total-soft)", "var(--sp-total-text)")}
+        <div style={{ marginTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--sp-total-soft)", color: "var(--sp-total-text)", borderRadius: 14, padding: "12px 14px" }}>
+          <span style={{ fontSize: 13 }}>Celkem tento měsíc</span>
+          <span style={{ fontSize: 18, fontWeight: 800 }}>{fmtK(monthTotal)} Kč</span>
         </div>
       </div>
+
+      {dppLimits.length > 0 && (
+        <div className="spay-overview-limit" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
+          <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Limit DPP</p>
+          {dppLimits.map((l) => {
+            const pct = Math.min(100, Math.round((l.used / l.limit) * 100));
+            const over = l.used > l.limit;
+            const near = !over && pct >= 85;
+            const color = over ? C.red : near ? C.orange : C.blue;
+            return (
+              <div key={l.id} style={{ marginTop: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: C.ink, fontWeight: 600 }}>
+                  <span>{l.name}</span>
+                  <span style={{ color: C.sub, fontWeight: 500 }}>{fmtK(l.used)} / {fmtK(l.limit)} Kč</span>
+                </div>
+                <div style={{ height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 6 }}>
+                  <div style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: color }} />
+                </div>
+                <p style={{ fontSize: 12, color: over ? C.red : C.sub, margin: "6px 0 0" }}>
+                  {over ? `Limit překročen o ${fmtK(l.used - l.limit)} Kč` : `Zbývá ${fmtK(l.limit - l.used)} Kč${near ? " – blížíš se k limitu" : " · v pořádku ✓"}`}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <div className="spay-overview-trends" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 18, padding: "15px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div>
             <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Trendy</p>
-            <p style={{ fontSize: 11, color: C.sub, margin: "4px 0 0" }}>Porovnání měsíců a roků</p>
+            <p style={{ fontSize: 11, color: C.sub, margin: "4px 0 0" }}>Porovnání měsíců a roků</p>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -1698,7 +1727,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
   };
 
   return (
-    <div className="spay-shifts-page" style={ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }>
+    <div className="spay-shifts-page" style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", margin: "12px 20px 0", gap: 12 }}>
         <div>
           <p style={{ fontSize: 34, fontWeight: 700, color: C.ink, margin: 0, letterSpacing: "-0.025em" }}>Směny</p>
@@ -1733,7 +1762,6 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
           >
             <Plus size={17} />
           </button>
-          <ProfileButton onClick={onOpenSettings} />
         </div>
       </div>
 
@@ -1777,7 +1805,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
         </div>
         <div style={{ flex: 1 }}>
           <p style={{ fontSize: 13, fontWeight: 700, color: C.ink, margin: 0 }}>Rychle přidat směnu</p>
-          <p style={{ fontSize: 11, color: C.sub, margin: "3px 0 0" }}>Vyber datum a vytvoř novou směnu</p>
+          <p style={{ fontSize: 11, color: C.sub, margin: "3px 0 0" }}>Vyber datum a vytvoř novou směnu</p>
         </div>
         <ChevronRight size={16} color={C.sub} />
       </button>
@@ -1953,7 +1981,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
     if (!file) return;
 
     if (!file.name.toLowerCase().endsWith(".xlsx")) {
-      setError("Nahraj prosím soubor .xlsx. V Google Sheets zvol Soubor → Stáhnout → Microsoft Excel (.xlsx).");
+      setError("Nahraj prosím soubor .xlsx. V Google Sheets zvol Soubor → Stáhnout → Microsoft Excel (.xlsx).");
       return;
     }
 
@@ -1964,7 +1992,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
 
       const sheet = workbook.worksheets[0];
       if (!sheet) {
-        setError("V souboru jsem nenašla žádný list.");
+        setError("V souboru jsem nenašla žádný list.");
         return;
       }
 
@@ -1991,7 +2019,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
       }
 
       if (!headerRowNumber || !columns) {
-        setError("Nenašla jsem sloupce OD, DO a Datum. Tenhle import je nastavený na tabulku jako na tvém screenshotu.");
+        setError("Nenašla jsem sloupce OD, DO a Datum. Tenhle import je nastavený na tabulku jako na tvém screenshotu.");
         return;
       }
 
@@ -2021,15 +2049,15 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
       }
 
       if (parsed.length === 0) {
-        setError("V tabulce jsem nenašla žádné směny s vyplněnými časy OD a DO.");
+        setError("V tabulce jsem nenašla žádné směny s vyplněnými časy OD a DO.");
         return;
       }
 
       setRows(parsed);
-      setInfo(`Našla jsem ${parsed.length} směn. Zkontroluj měsíc a zaměstnavatele a pak je můžeš importovat.`);
+      setInfo(`Našla jsem ${parsed.length} směn. Zkontroluj měsíc a zaměstnavatele a pak je můžeš importovat.`);
     } catch (e) {
       console.error(e);
-      setError("Soubor se nepodařilo přečíst. Zkus ho z Google Sheets stáhnout jako .xlsx.");
+      setError("Soubor se nepodařilo přečíst. Zkus ho z Google Sheets stáhnout jako .xlsx.");
     }
   };
 
@@ -2047,7 +2075,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
     }
 
     if (!fallbackShiftType?.id) {
-      setError("V Nastavení musí existovat alespoň jeden typ směny.");
+      setError("V Nastavení musí existovat alespoň jeden typ směny.");
       return;
     }
 
@@ -2093,7 +2121,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
       consumption_amount: 0,
       pause_override_min: 0,
       status: "worked",
-      note: "Importováno z Google Sheets",
+      note: "Importováno z Google Sheets",
       custom_start_time: row.start,
       custom_end_time: row.end,
       custom_surcharge_pct: 0,
@@ -2124,7 +2152,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
     return (
       <Sheet title="Import směn" onClose={onClose}>
         <p style={{ fontSize: 14, color: C.sub, margin: 0 }}>
-          Nejdřív přidej zaměstnavatele v Nastavení.
+          Nejdřív přidej zaměstnavatele v Nastavení.
         </p>
       </Sheet>
     );
@@ -2137,7 +2165,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
           Google Sheets → Spay
         </p>
         <p style={{ fontSize: 12, lineHeight: 1.45, color: C.sub, margin: "5px 0 0" }}>
-          V Google Sheets dej Soubor → Stáhnout → Microsoft Excel (.xlsx). Spay z tabulky načte sloupce OD, DO, BONUSY a Datum.
+          V Google Sheets dej Soubor → Stáhnout → Microsoft Excel (.xlsx). Spay z tabulky načte sloupce OD, DO, BONUSY a Datum.
         </p>
       </div>
 
@@ -2226,7 +2254,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
       </PrimaryButton>
 
       <p style={{ fontSize: 11, color: C.sub, lineHeight: 1.45, margin: "12px 2px 0" }}>
-        Importované směny se uloží jako odpracované, s pauzou 0 min. Bonus se převezme ze sloupce BONUSY. Dýška ani jídlo/pití se z této tabulky nedají poznat, takže zůstanou 0 Kč.
+        Importované směny se uloží jako odpracované, s pauzou 0 min. Bonus se převezme ze sloupce BONUSY. Dýška ani jídlo/pití se z této tabulky nedají poznat, takže zůstanou 0 Kč.
       </p>
     </Sheet>
   );
@@ -2309,7 +2337,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
       });
 
       const statusStyle = (status) => {
-        if (status === "planned") return { bg: "#EAF3FF", color: "#007AFF", label: "Plánovaná" };
+        if (status === "planned") return { bg: "#EAF3FF", color: "#0A6FE6", label: "Plánovaná" };
         if (status === "cancelled") return { bg: "#FFE9EC", color: "#E23B50", label: "Zrušená" };
         return { bg: "#E9F8EE", color: "#20A84A", label: "Odpracovaná" };
       };
@@ -2351,7 +2379,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
               align-self:stretch;
               min-height:52px;
               border-radius:4px;
-              background:${emp.icon_color || "#007AFF"};
+              background:${emp.icon_color || "#0A6FE6"};
               flex-shrink:0;
             "></div>
 
@@ -2435,7 +2463,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
 
           ${monthShifts.length > 0
             ? rows
-            : `<div style="padding:30px 0;color:#8E8E93;font-size:15px;">V tomto měsíci zatím nemáš žádné směny.</div>`
+            : `<div style="padding:30px 0;color:#8E8E93;font-size:15px;">V tomto měsíci zatím nemáš žádné směny.</div>`
           }
 
           <div style="
@@ -2447,7 +2475,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             display:flex;
             justify-content:space-between;
           ">
-            <span>Vygenerováno v aplikaci Spay</span>
+            <span>Vygenerováno v aplikaci Spay</span>
             <span>${new Date().toLocaleDateString("cs-CZ")}</span>
           </div>
         </div>
@@ -2564,7 +2592,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
       );
 
       if (usedEmployers.length === 0) {
-        setShareInfo("V tomto měsíci nejsou žádné odpracované směny k exportu.");
+        setShareInfo("V tomto měsíci nejsou žádné odpracované směny k exportu.");
         return;
       }
 
@@ -2775,7 +2803,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
   };
 
   return (
-    <div className="spay-calendar-page" style={ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }>
+    <div className="spay-calendar-page" style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "18px 18px 0", gap: 10 }}>
         <button
           onClick={() => goMonth(-1)}
@@ -2798,7 +2826,6 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
           >
             ›
           </button>
-          <ProfileButton onClick={onOpenSettings} />
         </div>
       </div>
 
@@ -2933,7 +2960,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             fontFamily: FONT,
           }}
         >
-          Import směn z Google Sheets / Excelu
+          Import směn z Google Sheets / Excelu
         </button>
       </div>
 
@@ -3040,7 +3067,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   const saveName = async () => {
     const cleanName = name.trim();
     if (!cleanName) {
-      setNameError("Napiš jméno, které se má zobrazovat v pozdravu.");
+      setNameError("Napiš jméno, které se má zobrazovat v pozdravu.");
       setNameMessage("");
       return;
     }
@@ -3137,7 +3164,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
     refresh();
   };
   return (
-    <div className="spay-settings-page" style={ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }>
+    <div className="spay-settings-page" style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
       <p style={{ fontSize: 34, fontWeight: 700, color: C.ink, margin: "12px 20px 18px", letterSpacing: "-0.02em" }}>Nastavení</p>
 
       <SectionHeader>Osobní údaje</SectionHeader>
@@ -3152,7 +3179,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
               onChange={(e) => { setName(e.target.value); setNameMessage(""); setNameError(""); }}
             />
           </Field>
-          <p style={{ fontSize: 12, color: C.sub, margin: "-7px 0 12px" }}>Tohle jméno se bude zobrazovat v aplikaci, například v pozdravu.</p>
+          <p style={{ fontSize: 12, color: C.sub, margin: "-7px 0 12px" }}>Tohle jméno se bude zobrazovat v aplikaci, například v pozdravu.</p>
           <Field label="E-mail">
             <input type="email" style={{ ...inputStyle, background: "var(--sp-muted-card)", color: C.sub }} value={session?.user?.email || ""} disabled />
           </Field>
@@ -3304,8 +3331,8 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
                   </button>
                 </div>
                 <p style={{ fontSize: 12, color: C.sub, margin: "0 0 2px" }}>{e.rate} Kč / h</p>
-                <p style={{ fontSize: 12, color: C.sub, margin: "0 0 2px" }}>dýška: {e.track_tips ? "evidovat u každé směny" : "neevidovat"}</p>
-                <p style={{ fontSize: 12, color: C.sub, margin: "0 0 2px" }}>bonus: {e.track_bonus !== false ? "evidovat u každé směny" : "neevidovat"}</p>
+                <p style={{ fontSize: 12, color: C.sub, margin: "0 0 2px" }}>dýška: {e.track_tips ? "evidovat u každé směny" : "neevidovat"}</p>
+                <p style={{ fontSize: 12, color: C.sub, margin: "0 0 2px" }}>bonus: {e.track_bonus !== false ? "evidovat u každé směny" : "neevidovat"}</p>
                 <p style={{ fontSize: 12, color: C.sub, margin: "0 0 2px" }}>
                   jídlo / pití: {e.track_consumption === true ? `evidovat · sleva ${Number(e.employee_discount_pct) || 0} %` : "neevidovat"}
                 </p>
@@ -3331,23 +3358,60 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   );
 }
 
-function TabBar({ active, setActive }) {
+function TabBar({ active, setActive, onAdd }) {
   const tabs = [
     { id: "overview", label: "Přehled", Icon: Home },
     { id: "shifts", label: "Směny", Icon: Clock },
+    { id: "add" },
     { id: "calendar", label: "Kalendář", Icon: Calendar },
+    { id: "settings", label: "Profil", Icon: CircleUserRound },
   ];
   return (
-    <div className="spay-tabbar" style={{ position: "sticky", bottom: 0, display: "flex", borderTop: `0.5px solid ${C.line}`, background: "var(--sp-bar-strong)", backdropFilter: "blur(10px)", padding: "8px 0 calc(8px + env(safe-area-inset-bottom))" }}>
+    <div className="spay-tabbar" style={{ position: "sticky", bottom: 0, display: "flex", alignItems: "flex-end", borderTop: `0.5px solid ${C.line}`, background: "var(--sp-bar-strong)", backdropFilter: "blur(10px)", padding: "8px 0 calc(8px + env(safe-area-inset-bottom))", boxShadow: "0 -4px 20px rgba(11,42,91,0.06)", zIndex: 10 }}>
       {tabs.map(({ id, label, Icon }) => {
+        if (id === "add") {
+          return (
+            <div key={id} style={{ flex: 1, display: "flex", justifyContent: "center" }}>
+              <button onClick={onAdd} aria-label="Přidat směnu" style={{ width: 52, height: 52, marginTop: -22, borderRadius: 17, border: "none", background: C.blue, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 10px 24px rgba(10,111,230,0.35)" }}>
+                <Plus size={26} strokeWidth={2.4} color="#fff" />
+              </button>
+            </div>
+          );
+        }
         const isActive = active === id;
         return (
-          <button key={id} onClick={() => setActive(id)} style={{ flex: 1, background: "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, cursor: "pointer" }}>
+          <button key={id} onClick={() => setActive(id)} style={{ flex: 1, background: "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, cursor: "pointer", fontFamily: FONT }}>
             <Icon size={23} strokeWidth={isActive ? 2.3 : 1.8} color={isActive ? C.blue : C.sub} />
-            <span style={{ fontSize: 10, fontWeight: isActive ? 600 : 400, color: isActive ? C.blue : C.sub }}>{label}</span>
+            <span style={{ fontSize: 10, fontWeight: isActive ? 600 : 500, color: isActive ? C.blue : C.sub }}>{label}</span>
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function SplashScreen({ themeVars }) {
+  const lines = ["Počítám tvoje směny…", "Sčítám dýška…", "Hlídám limity…"];
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((v) => (v + 1) % lines.length), 1400);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <div style={{ ...themeVars, minHeight: "100vh", background: "#0A6FE6", color: "#fff", fontFamily: FONT, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "calc(env(safe-area-inset-top) + 24px) 24px 24px", boxSizing: "border-box" }}>
+      <style>{`
+        @keyframes spayBob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+        @keyframes spayBar { 0% { transform: translateX(-100%) } 100% { transform: translateX(250%) } }
+      `}</style>
+      <div style={{ width: 210, height: 210, borderRadius: "50%", background: "#E9F2FD", overflow: "hidden", boxShadow: "0 0 0 14px rgba(255,255,255,0.12)", animation: "spayBob 1.6s ease-in-out infinite" }}>
+        <img src="/maskot/sedi.png" alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </div>
+      <p style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", margin: "40px 0 0" }}>{lines[i]}</p>
+      <p style={{ fontSize: 15, opacity: 0.8, margin: "8px 0 0" }}>Chvilku strpení, hned to bude.</p>
+      <div style={{ width: 180, height: 6, borderRadius: 4, background: "rgba(255,255,255,0.25)", overflow: "hidden", marginTop: 28 }}>
+        <div style={{ width: "40%", height: "100%", borderRadius: 4, background: "#fff", animation: "spayBar 1.2s ease-in-out infinite" }} />
+      </div>
+      <p style={{ position: "absolute", bottom: 36, fontWeight: 800, fontSize: 20, margin: 0 }}>Spay</p>
     </div>
   );
 }
@@ -3424,7 +3488,7 @@ function OnboardingScreen({ session, userId, shiftTypes, refresh, onComplete }) 
 
   const saveEmployer = async () => {
     if (!employerName.trim() || !rate || Number(rate) <= 0) {
-      setError("Vyplň název zaměstnavatele a hodinovou sazbu.");
+      setError("Vyplň název zaměstnavatele a hodinovou sazbu.");
       return;
     }
 
@@ -3547,7 +3611,7 @@ function OnboardingScreen({ session, userId, shiftTypes, refresh, onComplete }) 
               Jak ti máme říkat?
             </p>
             <p style={{ fontSize: 14, color: C.sub, margin: "8px 0 24px" }}>
-              Tohle jméno se bude zobrazovat v pozdravu a v aplikaci.
+              Tohle jméno se bude zobrazovat v pozdravu a v aplikaci.
             </p>
 
             <Field label="Tvoje jméno">
@@ -3639,7 +3703,7 @@ function OnboardingScreen({ session, userId, shiftTypes, refresh, onComplete }) 
                 cursor: "pointer",
               }}
             >
-              Přeskočit a nastavit později
+              Přeskočit a nastavit později
             </button>
           </>
         )}
@@ -3699,7 +3763,7 @@ function OnboardingScreen({ session, userId, shiftTypes, refresh, onComplete }) 
             <ErrorText>{error}</ErrorText>
 
             <PrimaryButton onClick={saveFirstShift} disabled={saving}>
-              {saving ? "Ukládám…" : "Přidat směnu a dokončit"}
+              {saving ? "Ukládám…" : "Přidat směnu a dokončit"}
             </PrimaryButton>
 
             <button
@@ -3723,7 +3787,7 @@ function OnboardingScreen({ session, userId, shiftTypes, refresh, onComplete }) 
         )}
 
         <p style={{ fontSize: 11, color: C.sub, textAlign: "center", margin: "30px 0 0" }}>
-          Všechno můžeš později změnit v Nastavení.
+          Všechno můžeš později změnit v Nastavení.
         </p>
       </div>
     </div>
@@ -3828,6 +3892,7 @@ export default function App() {
     }
   });
   const [active, setActive] = useState("overview");
+  const [authMode, setAuthMode] = useState(() => (window.matchMedia?.("(display-mode: standalone)")?.matches ? "signIn" : null));
   const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.search).get("reset-password") === "1");
   const [sheet, setSheet] = useState(null);
   const [selectedShift, setSelectedShift] = useState(null);
@@ -3853,7 +3918,7 @@ export default function App() {
     } catch {}
     document.documentElement.style.colorScheme = darkMode ? "dark" : "light";
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (themeMeta) themeMeta.setAttribute("content", darkMode ? "#111114" : "#F2F2F7");
+    if (themeMeta) themeMeta.setAttribute("content", darkMode ? "#111114" : "#F4F8FF");
   }, [darkMode]);
 
   const themeVars = darkMode ? {
@@ -3871,55 +3936,55 @@ export default function App() {
     "--sp-red-soft": "#3B2021",
     "--sp-purple-soft": "#29233F",
     "--sp-orange-soft": "#3A2B17",
-    "--sp-teal-soft": "#123533",
-    "--sp-teal-text": "#35C8BC",
-    "--sp-wage-soft": "#3A2B17",
-    "--sp-wage-text": "#F2A93B",
-    "--sp-tip-soft": "#173523",
-    "--sp-tip-text": "#43D267",
-    "--sp-bonus-soft": "#29233F",
-    "--sp-bonus-text": "#9A84F7",
-    "--sp-deduction-soft": "#3C251C",
-    "--sp-deduction-text": "#F08A55",
-    "--sp-total-soft": "#252440",
-    "--sp-total-text": "#8B82F6",
+    "--sp-teal-soft": "#1A2230",
+    "--sp-teal-text": "#F5F5F7",
+    "--sp-wage-soft": "#172A43",
+    "--sp-wage-text": "#7DB3FF",
+    "--sp-tip-soft": "#1A2230",
+    "--sp-tip-text": "#F5F5F7",
+    "--sp-bonus-soft": "#1A2230",
+    "--sp-bonus-text": "#F5F5F7",
+    "--sp-deduction-soft": "#1A2230",
+    "--sp-deduction-text": "#FF7A7A",
+    "--sp-total-soft": "#0A6FE6",
+    "--sp-total-text": "#FFFFFF",
     "--sp-loss-soft": "#3B2021",
     "--sp-loss-text": "#FF6675",
-    "--sp-trend": "#3A4351",
+    "--sp-trend": "#2A3546",
     "--sp-blue-panel": "#172335",
     "--sp-blue-border": "#29466D",
   } : {
-    "--sp-bg": "#F2F2F7",
+    "--sp-bg": "#F4F8FF",
     "--sp-card": "#FFFFFF",
-    "--sp-ink": "#1C1C1E",
-    "--sp-sub": "#8E8E93",
-    "--sp-line": "#E5E5EA",
-    "--sp-control": "#ECECF0",
-    "--sp-muted-card": "#F6F6F8",
-    "--sp-bar": "rgba(242,242,247,0.85)",
-    "--sp-bar-strong": "rgba(242,242,247,0.92)",
-    "--sp-blue-soft": "#EAF3FF",
+    "--sp-ink": "#0B2A5B",
+    "--sp-sub": "#5A6B86",
+    "--sp-line": "#DCE6F5",
+    "--sp-control": "#EAF2FF",
+    "--sp-muted-card": "#F4F8FF",
+    "--sp-bar": "rgba(244,248,255,0.88)",
+    "--sp-bar-strong": "rgba(255,255,255,0.96)",
+    "--sp-blue-soft": "#EAF2FF",
     "--sp-green-soft": "#E9F8EE",
     "--sp-red-soft": "#FFE9EC",
     "--sp-purple-soft": "#F0EAFF",
     "--sp-orange-soft": "#FFF3DD",
-    "--sp-teal-soft": "#E7F8F6",
-    "--sp-teal-text": "#00A89D",
-    "--sp-wage-soft": "#FFF3D9",
-    "--sp-wage-text": "#C77A00",
-    "--sp-tip-soft": "#E7F8EC",
-    "--sp-tip-text": "#28A745",
-    "--sp-bonus-soft": "#F0EAFE",
-    "--sp-bonus-text": "#6C48D7",
-    "--sp-deduction-soft": "#FFF0E8",
-    "--sp-deduction-text": "#E56B2F",
-    "--sp-total-soft": "#ECE9FF",
-    "--sp-total-text": "#5146D8",
-    "--sp-loss-soft": "#FFE9EC",
-    "--sp-loss-text": "#E23B50",
-    "--sp-trend": "#DDE4EF",
-    "--sp-blue-panel": "#EEF6FF",
-    "--sp-blue-border": "#D9E8FF",
+    "--sp-teal-soft": "#F4F8FF",
+    "--sp-teal-text": "#0B2A5B",
+    "--sp-wage-soft": "#EAF2FF",
+    "--sp-wage-text": "#0A6FE6",
+    "--sp-tip-soft": "#F4F8FF",
+    "--sp-tip-text": "#0B2A5B",
+    "--sp-bonus-soft": "#F4F8FF",
+    "--sp-bonus-text": "#0B2A5B",
+    "--sp-deduction-soft": "#F4F8FF",
+    "--sp-deduction-text": "#D64545",
+    "--sp-total-soft": "#0B2A5B",
+    "--sp-total-text": "#FFFFFF",
+    "--sp-loss-soft": "#FDF0F0",
+    "--sp-loss-text": "#D64545",
+    "--sp-trend": "#EAF2FF",
+    "--sp-blue-panel": "#F4F8FF",
+    "--sp-blue-border": "#DCE6F5",
   };
 
   const userId = session?.user?.id;
@@ -3935,18 +4000,21 @@ export default function App() {
     refresh();
   };
 
-  if (session === undefined) return null;
+  if (session === undefined) return <SplashScreen themeVars={themeVars} />;
   if (!session) {
+    if (!authMode) {
+      return <Landing onLogin={() => setAuthMode("signIn")} onSignUp={() => setAuthMode("signUp")} />;
+    }
     return (
-      <div style={{ ...themeVars, minHeight: "100vh", background: "var(--sp-bg)", color: "var(--sp-ink)" }}>
-        <Login />
+      <div style={{ ...themeVars, minHeight: "100vh", background: "#fff", color: "var(--sp-ink)" }}>
+        <Login key={authMode} initialMode={authMode} onBack={() => setAuthMode(null)} />
       </div>
     );
   }
 
   if (passwordRecovery) {
     return (
-      <div style={themeVars}>
+      <div style={{ ...themeVars, paddingTop: "env(safe-area-inset-top)" }}>
         <PasswordResetScreen onDone={() => setPasswordRecovery(false)} />
       </div>
     );
@@ -3963,7 +4031,7 @@ export default function App() {
 
   if (needsOnboarding) {
     return (
-      <div style={themeVars}>
+      <div style={{ ...themeVars, paddingTop: "env(safe-area-inset-top)" }}>
         <OnboardingScreen
           session={session}
           userId={userId}
@@ -3979,7 +4047,7 @@ export default function App() {
   }
 
   return (
-    <div style={{ ...themeVars, minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: FONT, display: "flex", flexDirection: "column" }}>
+    <div style={{ ...themeVars, minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: FONT, display: "flex", flexDirection: "column", paddingTop: "calc(env(safe-area-inset-top) + 10px)" }}>
       <style>{`
         /*
           Compact desktop / tablet:
@@ -4008,6 +4076,7 @@ export default function App() {
           }
 
           .spay-overview-summary,
+          .spay-overview-limit,
           .spay-overview-trends {
             margin: 18px 0 0 !important;
             border-radius: 22px !important;
@@ -4060,7 +4129,8 @@ export default function App() {
             grid-template-areas:
               "header header"
               "forecast forecast"
-              "summary trends";
+              "summary trends"
+              "limit trends";
             column-gap: 22px;
             row-gap: 20px;
             align-items: start;
@@ -4083,6 +4153,11 @@ export default function App() {
 
           .spay-overview-summary {
             grid-area: summary;
+            margin: 0 !important;
+          }
+
+          .spay-overview-limit {
+            grid-area: limit;
             margin: 0 !important;
           }
 
@@ -4122,7 +4197,7 @@ export default function App() {
       {liveShift && <LiveShiftBanner shift={liveShift} employer={liveEmployer} shiftType={liveShiftType} onStop={stopLiveShift} />}
       <div style={{ flex: 1 }}>
         {loading ? (
-          <p style={{ textAlign: "center", color: C.sub, padding: 40 }}>Načítám data…</p>
+          <div style={{ position: "fixed", inset: 0, zIndex: 40 }}><SplashScreen themeVars={themeVars} /></div>
         ) : (
           <>
             {active === "overview" && <OverviewScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} onOpenSettings={() => setActive("settings")} />}
@@ -4132,7 +4207,7 @@ export default function App() {
           </>
         )}
       </div>
-      <TabBar active={active} setActive={setActive} />
+      <TabBar active={active} setActive={setActive} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} />
       {sheet === "shift" && <AddShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} initialDate={newShiftDate} onClose={() => { setSheet(null); setNewShiftDate(null); }} onSaved={refresh} />}
       {sheet === "editShift" && selectedShift && <EditShiftSheet shift={selectedShift} userId={userId} employers={employers} shiftTypes={shiftTypes} onClose={() => { setSheet(null); setSelectedShift(null); }} onSaved={refresh} />}
       {sheet === "start" && <StartShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} onClose={() => setSheet(null)} onSaved={refresh} />}

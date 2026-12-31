@@ -1,23 +1,22 @@
 import React, { useState } from "react";
 import { supabase } from "../lib/supabase";
 
-const FONT = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif";
+const FONT = "'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
 const C = {
-  bg: "#F2F2F7",
-  card: "#FFFFFF",
-  ink: "#1C1C1E",
-  sub: "#8E8E93",
-  line: "#E5E5EA",
-  blue: "#007AFF",
-  red: "#FF3B30",
-  green: "#34C759",
+  ink: "#0B2A5B",
+  sub: "#5A6B86",
+  line: "#DCE6F5",
+  soft: "#F4F8FF",
+  blue: "#0A6FE6",
+  red: "#D64545",
+  green: "#1E9E55",
 };
 
-export default function Login() {
+export default function Login({ onBack, initialMode = "signIn" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [mode, setMode] = useState("signIn");
+  const [mode, setMode] = useState(initialMode);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
@@ -27,12 +26,12 @@ export default function Login() {
     setSuccess("");
 
     if (!email || !password) {
-      setError("Vyplň e-mail a heslo.");
+      setError("Vyplň e-mail a heslo.");
       return;
     }
 
     if (mode === "signUp" && !fullName.trim()) {
-      setError("Vyplň i své jméno.");
+      setError("Vyplň i své jméno.");
       return;
     }
 
@@ -57,12 +56,12 @@ export default function Login() {
       } else if (mode === "signIn" && message.includes("email not confirmed")) {
         setError("Nejdřív potvrď svůj e-mail.");
       } else if (mode === "signUp" && message.includes("already registered")) {
-        setError("Účet s tímto e-mailem už existuje.");
+        setError("Účet s tímto e-mailem už existuje.");
       } else {
         setError("Něco se nepovedlo. Zkus to prosím znovu.");
       }
     } else if (mode === "signUp") {
-      setSuccess("Účet vytvořen. Zkontroluj e-mail a pak se přihlas.");
+      setSuccess("Účet vytvořen. Zkontroluj e-mail a pak se přihlas.");
     }
   };
 
@@ -91,316 +90,82 @@ export default function Login() {
       return;
     }
 
-    setSuccess("Poslali jsme ti e-mail s odkazem pro nastavení nového hesla.");
+    setSuccess("Poslali jsme ti e-mail s odkazem pro nastavení nového hesla.");
     setMode("signIn");
   };
 
-  if (mode === "forgot") {
-    return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: C.bg,
-          fontFamily: FONT,
-          padding: 24,
-        }}
-      >
-        <div style={{ width: "100%", maxWidth: 360 }}>
-          <div style={{ textAlign: "center", marginBottom: 28 }}>
-            <div
-              style={{
-                display: "inline-flex",
-                background: "#000",
-                color: "#fff",
-                borderRadius: 9,
-                padding: "6px 12px",
-                fontWeight: 700,
-                fontSize: 15,
-                marginBottom: 20,
-              }}
-            >
-              Spay
-            </div>
-            <p
-              style={{
-                fontSize: 28,
-                fontWeight: 700,
-                color: C.ink,
-                margin: 0,
-                letterSpacing: "-0.02em",
-              }}
-            >
-              Obnovit heslo
-            </p>
-            <p style={{ fontSize: 14, color: C.sub, margin: "7px 0 0" }}>
-              Napiš e-mail ke svému účtu a pošleme ti odkaz pro vytvoření nového hesla.
-            </p>
-          </div>
+  const isForgot = mode === "forgot";
+  const isSignUp = mode === "signUp";
+  const title = isForgot ? "Obnovit heslo." : isSignUp ? "Založ si účet." : "Vítej zpátky.";
+  const subtitle = isForgot
+    ? "Napiš e-mail ke svému účtu a pošleme ti odkaz pro nové heslo."
+    : isSignUp
+    ? "Pár vteřin a máš směny i výplatu pod kontrolou."
+    : "Přihlas se a podívej se, kolik sis vydělal/a.";
+  const bubble = isForgot ? "To se stává 🙂" : isSignUp ? "Vítej v Spay! 🎉" : "Ahoj! 👋";
 
-          <div style={{ background: C.card, borderRadius: 12, overflow: "hidden", marginBottom: 16 }}>
-            <input
-              type="email"
-              placeholder="E-mail"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                setError("");
-                setSuccess("");
-              }}
-              style={{
-                width: "100%",
-                boxSizing: "border-box",
-                border: "none",
-                padding: "13px 14px",
-                fontSize: 16,
-                fontFamily: FONT,
-                outline: "none",
-                background: "transparent",
-                color: C.ink,
-              }}
-            />
-          </div>
-
-          {error && (
-            <p style={{ fontSize: 13, color: C.red, margin: "0 0 14px", textAlign: "center" }}>
-              {error}
-            </p>
-          )}
-
-          {success && (
-            <p style={{ fontSize: 13, color: C.green, margin: "0 0 14px", textAlign: "center" }}>
-              {success}
-            </p>
-          )}
-
-          <button
-            onClick={sendPasswordReset}
-            disabled={loading}
-            style={{
-              width: "100%",
-              background: C.blue,
-              color: "#fff",
-              border: "none",
-              borderRadius: 12,
-              padding: "13px 0",
-              fontSize: 16,
-              fontWeight: 600,
-              fontFamily: FONT,
-              cursor: "pointer",
-            }}
-          >
-            {loading ? "Odesílám…" : "Poslat odkaz pro obnovu"}
-          </button>
-
-          <button
-            onClick={() => {
-              setMode("signIn");
-              setError("");
-              setSuccess("");
-            }}
-            style={{
-              width: "100%",
-              border: "none",
-              background: "transparent",
-              color: C.blue,
-              fontSize: 14,
-              fontFamily: FONT,
-              marginTop: 16,
-              cursor: "pointer",
-            }}
-          >
-            Zpět na přihlášení
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const input = (props) => (
+    <input
+      {...props}
+      onChange={(e) => { props.onChange(e); setError(""); setSuccess(""); }}
+      onKeyDown={(e) => { if (e.key === "Enter") (isForgot ? sendPasswordReset : submit)(); }}
+      style={{
+        width: "100%", height: 50, borderRadius: 14, border: `1.5px solid ${C.line}`, background: C.soft,
+        padding: "0 14px", fontSize: 16, color: C.ink, fontFamily: FONT, outline: "none", boxSizing: "border-box",
+      }}
+      onFocus={(e) => { e.target.style.borderColor = C.blue; e.target.style.background = "#fff"; }}
+      onBlur={(e) => { e.target.style.borderColor = C.line; e.target.style.background = C.soft; }}
+    />
+  );
+  const label = (text) => <label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.ink, margin: "16px 0 6px" }}>{text}</label>;
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: C.bg,
-        fontFamily: FONT,
-        padding: 24,
-      }}
-    >
-      <div style={{ width: "100%", maxWidth: 360 }}>
-        <div style={{ textAlign: "center", marginBottom: 28 }}>
-          <div
-            style={{
-              display: "inline-flex",
-              background: "#000",
-              color: "#fff",
-              borderRadius: 9,
-              padding: "6px 12px",
-              fontWeight: 700,
-              fontSize: 15,
-              marginBottom: 20,
-            }}
-          >
-            Spay
-          </div>
-          <p
-            style={{
-              fontSize: 30,
-              fontWeight: 700,
-              color: C.ink,
-              margin: "0 0 4px",
-              letterSpacing: "-0.02em",
-            }}
-          >
-            {mode === "signIn" ? "Přihlášení" : "Registrace"}
-          </p>
-          <p style={{ fontSize: 15, color: C.sub, margin: 0 }}>
-            {mode === "signIn" ? "Přihlas se ke svému účtu." : "Vytvoř si nový účet."}
-          </p>
+    <div style={{ minHeight: "100vh", background: "#fff", fontFamily: FONT, color: C.ink, display: "flex", justifyContent: "center" }}>
+      <div style={{ width: "100%", maxWidth: 440, padding: "calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 32px)", boxSizing: "border-box" }}>
+        {onBack && (
+          <button onClick={onBack} style={{ background: "none", border: "none", color: C.sub, fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: "pointer", padding: "4px 4px 10px" }}>← Zpět</button>
+        )}
+        <div style={{ position: "relative", height: 250, borderRadius: 30, background: "#E9F2FD", overflow: "hidden" }}>
+          <div style={{ position: "absolute", left: 16, top: 16, zIndex: 2, background: "#fff", borderRadius: "16px 16px 16px 4px", padding: "8px 13px", fontSize: 13, fontWeight: 700, boxShadow: "0 6px 18px rgba(11,42,91,0.10)" }}>{bubble}</div>
+          <img src="/maskot/mava.png" alt="Ambasador Spay mává" style={{ position: "absolute", left: "50%", bottom: 0, transform: "translateX(-50%)", height: 240 }} />
         </div>
 
-        <div style={{ background: C.card, borderRadius: 12, overflow: "hidden", marginBottom: 10 }}>
-          {mode === "signUp" && (
-            <input
-              type="text"
-              placeholder="Jméno"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              style={{
-                width: "100%",
-                boxSizing: "border-box",
-                border: "none",
-                borderBottom: `0.5px solid ${C.line}`,
-                padding: "13px 14px",
-                fontSize: 16,
-                fontFamily: FONT,
-                outline: "none",
-                background: "transparent",
-                color: C.ink,
-              }}
-            />
+        <div style={{ padding: "22px 8px 0" }}>
+          <p style={{ fontSize: 30, fontWeight: 800, letterSpacing: "-0.03em", margin: 0 }}>{title}</p>
+          <p style={{ fontSize: 15, color: C.sub, margin: "6px 0 0", lineHeight: 1.45 }}>{subtitle}</p>
+
+          {isSignUp && (<>{label("Jméno")}{input({ type: "text", placeholder: "Tvoje jméno", value: fullName, onChange: (e) => setFullName(e.target.value), autoComplete: "name" })}</>)}
+          {label("E-mail")}
+          {input({ type: "email", placeholder: "tvuj@email.cz", value: email, onChange: (e) => setEmail(e.target.value), autoComplete: "email" })}
+          {!isForgot && (<>{label("Heslo")}{input({ type: "password", placeholder: "••••••••", value: password, onChange: (e) => setPassword(e.target.value), autoComplete: isSignUp ? "new-password" : "current-password" })}</>)}
+
+          {mode === "signIn" && (
+            <div style={{ textAlign: "right", marginTop: 10 }}>
+              <button onClick={() => { setMode("forgot"); setError(""); setSuccess(""); }} style={{ background: "none", border: "none", color: C.blue, fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer", padding: 0 }}>Zapomenuté heslo?</button>
+            </div>
           )}
 
-          <input
-            type="email"
-            placeholder="E-mail"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setError("");
-              setSuccess("");
-            }}
-            style={{
-              width: "100%",
-              boxSizing: "border-box",
-              border: "none",
-              borderBottom: `0.5px solid ${C.line}`,
-              padding: "13px 14px",
-              fontSize: 16,
-              fontFamily: FONT,
-              outline: "none",
-              background: "transparent",
-              color: C.ink,
-            }}
-          />
+          {error && <p style={{ fontSize: 13, color: C.red, margin: "12px 0 0" }}>{error}</p>}
+          {success && <p style={{ fontSize: 13, color: C.green, margin: "12px 0 0" }}>{success}</p>}
 
-          <input
-            type="password"
-            placeholder="Heslo"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError("");
-              setSuccess("");
-            }}
-            style={{
-              width: "100%",
-              boxSizing: "border-box",
-              border: "none",
-              padding: "13px 14px",
-              fontSize: 16,
-              fontFamily: FONT,
-              outline: "none",
-              background: "transparent",
-              color: C.ink,
-            }}
-          />
-        </div>
-
-        {mode === "signIn" && (
           <button
-            onClick={() => {
-              setMode("forgot");
-              setError("");
-              setSuccess("");
-            }}
-            style={{
-              display: "block",
-              marginLeft: "auto",
-              border: "none",
-              background: "transparent",
-              color: C.blue,
-              fontSize: 13,
-              fontFamily: FONT,
-              padding: "2px 2px 14px",
-              cursor: "pointer",
-            }}
+            onClick={isForgot ? sendPasswordReset : submit}
+            disabled={loading}
+            style={{ width: "100%", height: 54, marginTop: 20, borderRadius: 15, border: "none", background: C.blue, color: "#fff", fontSize: 16, fontWeight: 700, fontFamily: FONT, cursor: loading ? "default" : "pointer", opacity: loading ? 0.7 : 1, boxShadow: "0 10px 22px rgba(10,111,230,0.28)" }}
           >
-            Zapomenuté heslo?
+            {loading ? "Chvilku…" : isForgot ? "Poslat odkaz" : isSignUp ? "Vytvořit účet" : "Přihlásit se"}
           </button>
-        )}
 
-        {error && (
-          <p style={{ fontSize: 13, color: C.red, margin: "0 0 14px", textAlign: "center" }}>
-            {error}
+          <p style={{ textAlign: "center", fontSize: 14, color: C.sub, margin: "20px 0 0" }}>
+            {isForgot ? "Vzpomněl/a sis? " : isSignUp ? "Už máš účet? " : "Nemáš účet? "}
+            <button
+              onClick={() => { setMode(isForgot ? "signIn" : isSignUp ? "signIn" : "signUp"); setError(""); setSuccess(""); }}
+              style={{ background: "none", border: "none", color: C.blue, fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer", padding: 0 }}
+            >
+              {isForgot ? "Přihlásit se" : isSignUp ? "Přihlásit se" : "Zaregistruj se zdarma"}
+            </button>
           </p>
-        )}
-
-        {success && (
-          <p style={{ fontSize: 13, color: C.green, margin: "0 0 14px", textAlign: "center" }}>
-            {success}
-          </p>
-        )}
-
-        <button
-          onClick={submit}
-          disabled={loading}
-          style={{
-            width: "100%",
-            background: C.blue,
-            color: "#fff",
-            border: "none",
-            borderRadius: 12,
-            padding: "13px 0",
-            fontSize: 16,
-            fontWeight: 600,
-            fontFamily: FONT,
-            cursor: "pointer",
-          }}
-        >
-          {loading ? "Chvilku…" : mode === "signIn" ? "Přihlásit se" : "Vytvořit účet"}
-        </button>
-
-        <p
-          onClick={() => {
-            setMode(mode === "signIn" ? "signUp" : "signIn");
-            setError("");
-            setSuccess("");
-          }}
-          style={{
-            fontSize: 14,
-            color: C.blue,
-            textAlign: "center",
-            marginTop: 18,
-            cursor: "pointer",
-          }}
-        >
-          {mode === "signIn" ? "Nemáš účet? Zaregistruj se" : "Máš účet? Přihlas se"}
-        </p>
+        </div>
       </div>
     </div>
   );
