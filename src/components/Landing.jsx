@@ -90,7 +90,7 @@ const css = `
 .lp .art-row h4{font-size:16px;line-height:1.3;margin:0 0 4px}
 .lp .meta{font-size:12px;font-weight:700;color:var(--bl);letter-spacing:.04em;text-transform:uppercase}
 .lp .meta span{color:var(--gr);font-weight:600}
-.lp .faq{margin-top:30px;display:flex;flex-direction:column;gap:10px;max-width:820px}
+.lp .faq{margin-top:30px;display:flex;flex-direction:column;gap:10px}
 .lp .faq details{background:var(--bg);border-radius:16px;padding:16px 20px}
 .lp .faq summary{font-weight:700;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
 .lp .faq summary::-webkit-details-marker{display:none}
