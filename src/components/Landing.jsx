@@ -349,7 +349,7 @@ export default function Landing({ onLogin, onSignUp }) {
           {!article && !legal && (<div className="hgrid">
             <div>
               <h1>Směny,<br />výplata a limity. <span>Konečně v klidu.</span></h1>
-              <p className="lead">Zapiš směnu za pár vteřin a hned víš, kolik ti přijde.<br />Spay hlídá limity DPP i DPČ, dýška i bonusy – bez Excelu a poznámek.</p>
+              <p className="lead">Zapiš směnu za pár vteřin a hned víš, kolik ti přijde.<br />Spay hlídá limity DPP i DPČ, dýška i bonusy.</p>
               <div className="cta">
                 <button className="btn p" onClick={onSignUp}>Začít zdarma</button>
                 <a href="#funkce" className="btn o" style={{ textDecoration: "none" }}>Jak to funguje</a>
