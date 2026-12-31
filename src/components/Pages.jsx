@@ -15,8 +15,11 @@ export const PAGES_CSS = `
 .lp .phero .wrap{display:grid;grid-template-columns:1.3fr .7fr;gap:40px;align-items:center}
 .lp .phero h1{font-size:54px}
 .lp .phero .lead{margin-bottom:0}
-.lp .phero .pm{justify-self:end;width:260px;height:300px;border-radius:32px;background:#E6EFFC;overflow:hidden}
-.lp .phero .pm img{width:100%;height:100%;object-fit:cover;object-position:top}
+.lp .phero .pm{justify-self:end}
+.lp .mc{width:340px;max-width:100%;height:420px;overflow:hidden}
+.lp .mc img{width:100%;height:auto;display:block}
+.lp .fi.mascot{background:none;height:420px}
+.lp .fi .mc img{max-height:none;max-width:100%;width:100%}
 .lp .more{display:inline-block;margin-top:22px;color:var(--bl);font-weight:700;text-decoration:none}
 .lp .calc{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
 .lp .calc .box{background:var(--bg);border-radius:24px;padding:26px}
@@ -49,8 +52,8 @@ export const PAGES_CSS = `
 .lp .fb .ic{color:var(--bl)}
 .lp .fi{background:#E6EFFC;border-radius:30px;height:340px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
 .lp .fi img{max-height:100%;max-width:100%;object-fit:contain}
-.lp .fi.shot{background:linear-gradient(160deg,#EAF2FF,#D9E8FF);align-items:center}
-.lp .fi.shot img{max-height:300px;border-radius:24px;box-shadow:0 20px 40px rgba(11,42,91,.18)}
+.lp .fi.shot{background:linear-gradient(160deg,#EAF2FF,#D9E8FF);height:440px;align-items:flex-start;padding-top:40px;box-sizing:border-box}
+.lp .fi.shot img{width:240px;max-width:none;max-height:none;filter:drop-shadow(0 22px 30px rgba(11,42,91,.25))}
 .lp table.cmp{width:100%;border-collapse:collapse;margin-top:28px;font-size:16px}
 .lp table.cmp th,.lp table.cmp td{padding:14px 12px;border-bottom:1px solid #E8EFFA;text-align:center}
 .lp table.cmp th:first-child,.lp table.cmp td:first-child{text-align:left}
@@ -75,7 +78,7 @@ function PageHero({ eb, title, lead, pose }) {
           <h1>{nb(title)}</h1>
           {lead && <p className="lead">{nb(lead)}</p>}
         </div>
-        {pose && <div className="pm"><img src={`/maskot/${visitorPrefix()}${pose}.webp`} alt="Maskot Spay" /></div>}
+        {pose && <div className="pm mc"><img src={`/maskot/cut/${visitorPrefix()}${pose}.webp`} alt="Maskot Spay" /></div>}
       </div>
     </div>
   );
@@ -237,9 +240,9 @@ function PoradnaPage({ go, onSignUp }) {
 
 // ---------- Funkce ----------
 const FEATURES = [
-  { Icon: Wallet, eb: "Přehled", title: "Víš, kolik ti přijde. Ještě před výplatou.", text: "Spay sečte odpracované i naplánované směny a ukáže odhad výplaty do konce měsíce – včetně dýšek, bonusů a strženého jídla.", img: "/landing/prehled.webp", shot: true },
-  { Icon: CalendarClock, eb: "Směny a kalendář", title: "Zápis za pár vteřin.", text: "Vyber brigádu a typ směny, zbytek dopočítá Spay. V kalendáři vidíš celý měsíc a rozvrh pošleš jako obrázek nebo PDF.", img: "trendy" },
-  { Icon: Timer, eb: "Stopky", title: "Spusť směnu jedním klepnutím.", text: "Až přijdeš do práce, zapni stopky. Spay počítá čas i výdělek naživo a po skončení směnu sám zapíše.", pose: "jde" },
+  { Icon: Wallet, eb: "Přehled", title: "Víš, kolik ti přijde. Ještě před výplatou.", text: "Spay sečte odpracované i naplánované směny a ukáže odhad výplaty do konce měsíce – včetně dýšek, bonusů a strženého jídla.", app: "app_prehled", alt: "Přehled výplaty v aplikaci Spay" },
+  { Icon: CalendarClock, eb: "Směny a kalendář", title: "Zápis za pár vteřin.", text: "Vyber brigádu a typ směny, zbytek dopočítá Spay. V kalendáři vidíš celý měsíc a rozvrh pošleš jako obrázek nebo PDF.", app: "app_kalendar", alt: "Kalendář směn v aplikaci Spay" },
+  { Icon: Timer, eb: "Stopky", title: "Spusť směnu jedním klepnutím.", text: "Až přijdeš do práce, zapni stopky. Spay počítá čas i výdělek naživo a po skončení směnu sám zapíše.", app: "app_smeny", alt: "Seznam směn a spuštění stopek v aplikaci Spay" },
   { Icon: ShieldCheck, eb: "Limity podle zákona", title: "Hlídá DPP i DPČ za tebe.", text: "U DPP hranici odvodů a 300 hodin ročně, u DPČ průměr 20 hodin týdně. Když se blížíš k limitu, karta zoranžoví.", pose: "palec" },
   { Icon: BriefcaseBusiness, eb: "Víc brigád", title: "Kavárna, bar i kancelář najednou.", text: "Každý zaměstnavatel má vlastní sazbu, typ smlouvy, barvu a ikonu. Přehled ukáže, kolik ti která brigáda vydělala.", pose: "ukazuje" },
   { Icon: FileSpreadsheet, eb: "Data", title: "Export pro účetní, import ze Sheets.", text: "Pracovní výkaz stáhneš do Excelu, rozvrh do PDF. Starší směny naimportuješ z Google Sheets nebo Excelu.", pose: "sedi" },
@@ -258,11 +261,10 @@ function FeaturesPage({ onSignUp }) {
                 <h3>{nb(f.title)}</h3>
                 <p>{nb(f.text)}</p>
               </div>
-              <div className={`fi${f.shot || f.img === "trendy" ? " shot" : ""}`}>
-                {f.img === "trendy"
-                  ? <img loading="lazy" decoding="async" src={`/landing/${visitorPrefix()}trendy.webp`} alt="Kalendář a trendy v aplikaci Spay" />
-                  : f.img ? <img loading="lazy" decoding="async" src={`/landing/${visitorPrefix()}prehled.webp`} alt="Přehled výplaty v aplikaci Spay" />
-                  : <img loading="lazy" decoding="async" src={`/maskot/${visitorPrefix()}${f.pose}.webp`} alt="" />}
+              <div className={`fi${f.app ? " shot" : " mascot"}`}>
+                {f.app
+                  ? <img loading="lazy" decoding="async" src={`/landing/${visitorPrefix()}${f.app}.webp`} alt={f.alt} />
+                  : <div className="mc"><img loading="lazy" decoding="async" src={`/maskot/cut/${visitorPrefix()}${f.pose}.webp`} alt="" /></div>}
               </div>
             </div>
           ))}
