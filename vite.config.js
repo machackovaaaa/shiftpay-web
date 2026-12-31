@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      workbox: { maximumFileSizeToCacheInBytes: 5 * 1024 * 1024 },
       registerType: "autoUpdate",
       includeAssets: ["icon-192.png", "icon-512.png", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-maskable-512.png", "maskot/*.webp", "avatar/*.webp", "landing/*.webp", "clanky/*.webp"],
       manifest: {
