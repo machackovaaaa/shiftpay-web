@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { supabase } from "../lib/supabase";
+import { visitorPrefix } from "../lib/mascot";
 
 const FONT = "'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
 const C = {
@@ -102,7 +103,6 @@ export default function Login({ onBack, initialMode = "signIn" }) {
     : isSignUp
     ? "Pár vteřin a máš směny i výplatu pod kontrolou."
     : "Přihlas se a podívej se, kolik sis vydělal/a.";
-  const bubble = isForgot ? "To se stává 🙂" : isSignUp ? "Vítej v Spay! 🎉" : "Ahoj! 👋";
 
   const input = (props) => (
     <input
@@ -126,8 +126,7 @@ export default function Login({ onBack, initialMode = "signIn" }) {
           <button onClick={onBack} style={{ background: "none", border: "none", color: C.sub, fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: "pointer", padding: "4px 4px 10px" }}>← Zpět</button>
         )}
         <div style={{ position: "relative", height: 250, borderRadius: 30, background: "#E9F2FD", overflow: "hidden" }}>
-          <div style={{ position: "absolute", left: 16, top: 16, zIndex: 2, background: "#fff", borderRadius: "16px 16px 16px 4px", padding: "8px 13px", fontSize: 13, fontWeight: 700, boxShadow: "0 6px 18px rgba(11,42,91,0.10)" }}>{bubble}</div>
-          <img src="/maskot/mava.png" alt="Ambasador Spay mává" style={{ position: "absolute", left: "50%", bottom: 0, transform: "translateX(-50%)", height: 240 }} />
+          <img src={`/maskot/${visitorPrefix()}login_mava.jpg`} alt="Ambasador Spay mává" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top", display: "block" }} />
         </div>
 
         <div style={{ padding: "22px 8px 0" }}>

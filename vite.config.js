@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon-192.png", "icon-512.png", "maskot/*.png", "landing/*.jpg"],
+      includeAssets: ["icon-192.png", "icon-512.png", "maskot/*.jpg", "avatar/*.jpg", "landing/*.jpg", "clanky/*.jpg"],
       manifest: {
         name: "Spay",
         short_name: "Spay",

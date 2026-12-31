@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIcon, Coins, Trash2, LogOut, X, Play, Square, ChevronRight, Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Copy, Pencil, CircleUserRound } from "lucide-react";
+import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIcon, Coins, Trash2, LogOut, X, Play, Square, ChevronRight, Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Copy, Pencil, CircleUserRound, Share2, FileText, FileSpreadsheet, Upload, Check } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { computeHours, computePay, hoursForShift, payForShift, effectivePauseMin, isLiveShift, liveElapsedLabel, rawDurationLabel, fmtK, typeLabel } from "./lib/calc";
 import Login from "./components/Login";
@@ -18,7 +18,7 @@ const ICONS = { Sun, Sunset, Moon, Clock };
 const ICON_COLORS = { Sun: C.orange, Sunset: C.blue, Moon: C.purple, Clock: "#8E8E93" };
 const EMPLOYER_ICONS = { Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Coins };
 const EMPLOYER_ICON_LABELS = { Briefcase: "Kancelář", Megaphone: "Marketing", Martini: "Barman", UtensilsCrossed: "Servírka", Coffee: "Barista", ShoppingBag: "Prodejna", Truck: "Rozvoz", Wrench: "Manuální", Coins: "Jiné" };
-const EMPLOYER_COLORS = ["#0A6FE6", "#34C759", "#FF9500", "#5E5CE6", "#FF3B30", "#FF2D55", "#30B0C7", "#8E8E93"];
+const EMPLOYER_COLORS = ["#0A6FE6", "#0B2A5B", "#3DA5F4", "#1E9E55", "#F2A93B", "#E5484D", "#8E6CEF", "#5A6B86"];
 const DEFAULT_SHIFT_TYPES = [
   { name: "Ranní", start_time: "06:00", end_time: "14:00", pause_min: 30, surcharge_pct: 0, icon: "Sun" },
   { name: "Odpolední", start_time: "14:00", end_time: "22:00", pause_min: 30, surcharge_pct: 0, icon: "Sunset" },
@@ -61,7 +61,7 @@ function consumptionDeduction(shift, employer) {
 }
 
 
-const inputStyle = { width: "100%", boxSizing: "border-box", border: `0.5px solid ${C.line}`, borderRadius: 10, padding: "11px 12px", fontSize: 15, fontFamily: FONT, color: C.ink, background: C.card, outline: "none" };
+const inputStyle = { width: "100%", boxSizing: "border-box", border: `1.5px solid ${C.line}`, borderRadius: 14, padding: "13px 14px", fontSize: 15, fontFamily: FONT, color: C.ink, background: C.card, outline: "none" };
 const selectStyle = {
   ...inputStyle,
   appearance: "none",
@@ -96,7 +96,7 @@ const monthSelectStyle = {
 };
 
 function Field({ label, children }) {
-  return <div style={{ marginBottom: 14 }}><label style={{ display: "block", fontSize: 13, fontWeight: 400, color: C.sub, marginBottom: 5 }}>{label}</label>{children}</div>;
+  return <div style={{ marginBottom: 16 }}><label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 7 }}>{label}</label>{children}</div>;
 }
 function ErrorText({ children }) {
   if (!children) return null;
@@ -104,7 +104,7 @@ function ErrorText({ children }) {
 }
 function PrimaryButton({ children, onClick, disabled }) {
   return (
-    <button onClick={onClick} disabled={disabled} style={{ width: "100%", background: disabled ? C.line : C.blue, color: disabled ? C.sub : "#fff", border: "none", borderRadius: 12, padding: "13px 0", fontSize: 16, fontWeight: 600, fontFamily: FONT, cursor: disabled ? "default" : "pointer", marginTop: 6 }}>
+    <button onClick={onClick} disabled={disabled} style={{ width: "100%", background: disabled ? C.line : C.blue, color: disabled ? C.sub : "#fff", border: "none", borderRadius: 15, padding: "16px 0", fontSize: 16, fontWeight: 700, fontFamily: FONT, cursor: disabled ? "default" : "pointer", marginTop: 8, boxShadow: disabled ? "none" : "0 10px 22px rgba(10,111,230,0.25)" }}>
       {children}
     </button>
   );
@@ -112,10 +112,10 @@ function PrimaryButton({ children, onClick, disabled }) {
 function Sheet({ title, onClose, children }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }}>
-      <div style={{ background: C.bg, width: "100%", maxWidth: 420, maxHeight: "88vh", overflowY: "auto", borderRadius: "20px 20px 0 0", padding: "18px 20px 28px" }}>
+      <div style={{ background: C.bg, width: "100%", maxWidth: 420, maxHeight: "90vh", overflowY: "auto", borderRadius: "28px 28px 0 0", padding: "22px 20px calc(28px + env(safe-area-inset-bottom))", boxShadow: "0 -10px 40px rgba(11,42,91,0.15)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 18, color: C.ink, margin: 0, letterSpacing: "-0.01em" }}>{title}</p>
-          <button onClick={onClose} aria-label="Zavřít" style={{ background: C.line, border: "none", borderRadius: "50%", width: 28, height: 28, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={14} color={C.sub} /></button>
+          <p style={{ fontFamily: FONT, fontWeight: 800, fontSize: 22, color: C.ink, margin: 0, letterSpacing: "-0.02em" }}>{title}</p>
+          <button onClick={onClose} aria-label="Zavřít" style={{ background: "var(--sp-blue-soft)", border: "none", borderRadius: 12, width: 36, height: 36, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={18} color={C.blue} strokeWidth={2.4} /></button>
         </div>
         {children}
       </div>
@@ -134,6 +134,50 @@ function IconBadge({ Icon, color, small }) {
   return (
     <div style={{ width: size, height: size, borderRadius: size * 0.3, background: color, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
       <Icon size={size * 0.5} color="#fff" strokeWidth={2.2} />
+    </div>
+  );
+}
+
+const AVATAR_POSES = [
+  { pose: "skace", label: "Radost" },
+  { pose: "nevi", label: "Nevím" },
+  { pose: "smutny", label: "Smutný" },
+];
+const AVATARS = [
+  ...AVATAR_POSES.map((p) => ({ id: p.pose, label: p.label, group: "kluk" })),
+  ...AVATAR_POSES.map((p) => ({ id: `h_${p.pose}`, label: p.pose === "smutny" ? "Smutná" : p.label, group: "holka" })),
+];
+// Ilustrace v appce se přizpůsobí zvolenému avatarovi (kluk / holka).
+let MASCOT_PREFIX = "";
+const DEFAULT_AVATAR = "skace";
+function avatarSrc(id) {
+  // Starší volby (např. "mava") mají obrázek pořád k dispozici.
+  return `/avatar/${/^[a-z_]{2,20}$/.test(id || "") ? id : DEFAULT_AVATAR}.jpg`;
+}
+function AvatarImg({ id, size = 36, ring = false }) {
+  return (
+    <img src={avatarSrc(id)} alt="" style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", display: "block", flexShrink: 0, background: "#E9F2FD", boxShadow: ring ? `0 0 0 2px ${C.blue}` : "none" }} />
+  );
+}
+function AvatarButton({ id, onClick }) {
+  return (
+    <button onClick={onClick} aria-label="Otevřít profil" style={{ border: "none", padding: 0, background: "none", cursor: "pointer", borderRadius: "50%", flexShrink: 0 }}>
+      <AvatarImg id={id} size={40} />
+    </button>
+  );
+}
+function MascotCard({ pose, title, text, children, tone = "soft" }) {
+  const blue = tone === "blue";
+  return (
+    <div style={{ margin: "14px 16px 0", background: blue ? C.blue : C.card, color: blue ? "#fff" : C.ink, borderRadius: 22, padding: 14, display: "flex", alignItems: "center", gap: 14, boxShadow: blue ? "0 12px 28px rgba(10,111,230,0.22)" : "0 4px 18px rgba(11,42,91,0.05)" }}>
+      <div style={{ width: 92, height: 104, borderRadius: 18, background: "#E9F2FD", overflow: "hidden", flexShrink: 0 }}>
+        <img src={`/maskot/${MASCOT_PREFIX}${pose}.jpg`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ fontSize: 16, fontWeight: 800, margin: 0, letterSpacing: "-0.01em" }}>{title}</p>
+        {text && <p style={{ fontSize: 13, margin: "4px 0 0", lineHeight: 1.4, color: blue ? "rgba(255,255,255,0.85)" : C.sub }}>{text}</p>}
+        {children}
+      </div>
     </div>
   );
 }
@@ -409,6 +453,12 @@ function StartShiftSheet({ userId, employers, shiftTypes, onClose, onSaved }) {
 
   return (
     <Sheet title="Spustit směnu" onClose={onClose}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, background: "var(--sp-blue-soft)", borderRadius: 18, padding: 10, marginBottom: 16 }}>
+        <div style={{ width: 56, height: 56, borderRadius: 14, overflow: "hidden", background: "#E9F2FD", flexShrink: 0 }}>
+          <img src={`/maskot/${MASCOT_PREFIX}jde.jpg`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+        </div>
+        <p style={{ fontSize: 14, fontWeight: 600, color: C.ink, margin: 0, lineHeight: 1.4 }}>Hodně štěstí na směně! Až skončíš, stačí kliknout na Ukončit.</p>
+      </div>
       <Field label="Zaměstnavatel">
         <select style={selectStyle} value={employerId} onChange={(e) => setEmployerId(e.target.value)}>
           {employers.map((e) => <option key={e.id} value={e.id}>{e.name} ({typeLabel(e.type)})</option>)}
@@ -422,15 +472,17 @@ function StartShiftSheet({ userId, employers, shiftTypes, onClose, onSaved }) {
       <Field label="Pauza dnes (min)">
         <input type="number" min="0" style={inputStyle} value={effectivePause} onChange={(e) => setPauseMin(Number(e.target.value) || 0)} />
       </Field>
-      <div style={{ display: "flex", gap: 8, marginTop: -8, marginBottom: 14 }}>
-        <button onClick={() => setPauseMin(0)} style={{ fontSize: 12, color: effectivePause === 0 ? "#fff" : C.blue, background: effectivePause === 0 ? C.blue : "none", border: `1px solid ${C.blue}`, borderRadius: 8, padding: "4px 10px", cursor: "pointer" }}>bez pauzy dnes</button>
-        {shiftType && (
-          <button onClick={() => setPauseMin(shiftType.pause_min || 0)} style={{ fontSize: 12, color: effectivePause === (shiftType.pause_min || 0) ? "#fff" : C.blue, background: effectivePause === (shiftType.pause_min || 0) ? C.blue : "none", border: `1px solid ${C.blue}`, borderRadius: 8, padding: "4px 10px", cursor: "pointer" }}>výchozí {shiftType.pause_min || 0} min</button>
-        )}
+      <div style={{ display: "flex", gap: 8, marginTop: -6, marginBottom: 16 }}>
+        {[["Bez pauzy", 0], ...(shiftType ? [[`Výchozí ${shiftType.pause_min || 0} min`, shiftType.pause_min || 0]] : [])].map(([label, val]) => {
+          const on = effectivePause === val;
+          return (
+            <button key={label} type="button" onClick={() => setPauseMin(val)} style={{ fontSize: 13, fontWeight: 600, fontFamily: FONT, color: on ? "#fff" : C.blue, background: on ? C.blue : "var(--sp-blue-soft)", border: "none", borderRadius: 999, padding: "8px 14px", cursor: "pointer" }}>{label}</button>
+          );
+        })}
       </div>
-      <p style={{ fontSize: 13, color: C.sub, margin: "0 0 6px" }}>Hodiny se počítají podle skutečného odpracovaného času, mínus pauza nastavená výše.</p>
+      <p style={{ fontSize: 13, color: C.sub, margin: "0 0 6px", lineHeight: 1.45 }}>Stopky měří skutečný čas. Odpracované hodiny se spočítají po ukončení, mínus pauza.</p>
       <ErrorText>{error}</ErrorText>
-      <PrimaryButton onClick={submit}>Start směny teď</PrimaryButton>
+      <PrimaryButton onClick={submit}><span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><Play size={15} fill="#fff" /> Spustit stopky</span></PrimaryButton>
     </Sheet>
   );
 }
@@ -442,18 +494,24 @@ function LiveShiftBanner({ shift, employer, shiftType, onStop }) {
     return () => clearInterval(id);
   }, []);
   if (!shift) return null;
-  const Icon = ICONS[shiftType?.icon] || Sun;
+  const elapsedH = Math.max(0, (Date.now() - new Date(shift.started_at).getTime()) / 3600000);
+  const soFar = Math.round(elapsedH * (Number(employer?.rate) || 0) * (1 + (Number(shiftType?.surcharge_pct) || 0) / 100));
   return (
-    <div className="spay-live-banner" style={{ background: C.black, borderRadius: 16, padding: "14px 16px", margin: "16px 16px 0", display: "flex", alignItems: "center", gap: 14, maxWidth: 520, marginLeft: "auto", marginRight: "auto" }}>
-      <div style={{ width: 36, height: 36, borderRadius: 10, background: "rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-        <Icon size={16} color="#fff" />
+    <div className="spay-live-banner" style={{ background: C.blue, color: "#fff", borderRadius: 22, padding: 14, margin: "12px 16px 0", display: "flex", alignItems: "center", gap: 12, maxWidth: 520, marginLeft: "auto", marginRight: "auto", boxShadow: "0 12px 28px rgba(10,111,230,0.28)" }}>
+      <style>{`@keyframes spayPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}`}</style>
+      <div style={{ width: 52, height: 52, borderRadius: 16, overflow: "hidden", background: "#E9F2FD", flexShrink: 0 }}>
+        <img src={`/maskot/${MASCOT_PREFIX}jde.jpg`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 12, color: "#9C9CA0", margin: "0 0 2px" }}>{employer?.name} · {shiftType?.name} běží</p>
-        <p style={{ fontFamily: FONT, fontSize: 19, fontWeight: 600, color: "#fff", margin: 0, fontVariantNumeric: "tabular-nums" }}>{liveElapsedLabel(shift.started_at)}</p>
+        <p style={{ fontSize: 12, margin: "0 0 2px", display: "flex", alignItems: "center", gap: 6, opacity: 0.92, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#4ADE80", flexShrink: 0, animation: "spayPulse 1.6s infinite" }} />
+          Směna běží · {employer?.name}
+        </p>
+        <p style={{ fontFamily: FONT, fontSize: 24, fontWeight: 800, margin: 0, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.02em" }}>{liveElapsedLabel(shift.started_at)}</p>
+        {soFar > 0 && <p style={{ fontSize: 12, margin: "1px 0 0", opacity: 0.85 }}>zatím ≈ {fmtK(soFar)} Kč</p>}
       </div>
-      <button onClick={onStop} style={{ display: "flex", alignItems: "center", gap: 6, background: C.blue, color: "#fff", border: "none", borderRadius: 10, padding: "9px 15px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-        <Square size={12} fill="#fff" /> Stop
+      <button onClick={onStop} style={{ display: "flex", alignItems: "center", gap: 6, background: "#fff", color: C.blue, border: "none", borderRadius: 12, padding: "10px 14px", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer", flexShrink: 0 }}>
+        <Square size={12} fill={C.blue} color={C.blue} /> Ukončit
       </button>
     </div>
   );
@@ -475,7 +533,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
     employer?.monthly_limit != null
       ? String(employer.monthly_limit)
       : (employer?.type || "DPP") === "DPP"
-        ? "10000"
+        ? "12499"
         : ""
   );
   const [error, setError] = useState("");
@@ -542,7 +600,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
       </Field>
 
       <Field label="Typ práce">
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))", gap: 8 }}>
           {Object.keys(EMPLOYER_ICONS).map((name2) => {
             const Ic = EMPLOYER_ICONS[name2];
             const isSel = icon === name2;
@@ -555,17 +613,20 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
-                  gap: 3,
-                  width: 62,
-                  padding: "8px 4px",
-                  borderRadius: 12,
+                  gap: 6,
+                  padding: "10px 2px 8px",
+                  borderRadius: 16,
                   cursor: "pointer",
-                  border: isSel ? `1.5px solid ${iconColor}` : `0.5px solid ${C.line}`,
-                  background: isSel ? "var(--sp-muted-card)" : C.card,
+                  fontFamily: FONT,
+                  border: isSel ? "1.5px solid transparent" : `1.5px solid ${C.line}`,
+                  background: isSel ? iconColor : C.card,
+                  boxShadow: isSel ? "0 8px 18px rgba(11,42,91,0.18)" : "none",
                 }}
               >
-                <Ic size={17} color={isSel ? iconColor : C.sub} />
-                <span style={{ fontSize: 10, color: isSel ? iconColor : C.sub }}>{EMPLOYER_ICON_LABELS[name2]}</span>
+                <span style={{ width: 34, height: 34, borderRadius: 11, display: "flex", alignItems: "center", justifyContent: "center", background: isSel ? "rgba(255,255,255,0.2)" : "var(--sp-blue-soft)" }}>
+                  <Ic size={18} color={isSel ? "#fff" : C.blue} strokeWidth={2.1} />
+                </span>
+                <span style={{ fontSize: 11, fontWeight: 600, color: isSel ? "#fff" : C.ink }}>{EMPLOYER_ICON_LABELS[name2]}</span>
               </button>
             );
           })}
@@ -581,11 +642,12 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
               type="button"
               aria-label={c}
               style={{
-                width: 31,
-                height: 31,
+                width: 34,
+                height: 34,
                 borderRadius: "50%",
                 background: c,
-                border: iconColor === c ? `2px solid ${C.ink}` : "2px solid transparent",
+                border: "none",
+                boxShadow: iconColor === c ? `0 0 0 3px ${"var(--sp-bg)"}, 0 0 0 5px ${c}` : "none",
                 cursor: "pointer",
                 padding: 0,
               }}
@@ -601,8 +663,8 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
           onChange={(e) => {
             const nextType = e.target.value;
             setType(nextType);
-            if (nextType !== "DPP" && monthlyLimit === "10000") setMonthlyLimit("");
-            if (nextType === "DPP" && monthlyLimit === "") setMonthlyLimit("10000");
+            if (nextType !== "DPP" && monthlyLimit === "12499") setMonthlyLimit("");
+            if (nextType === "DPP" && monthlyLimit === "") setMonthlyLimit("12499");
           }}
         >
           <option value="DPP">DPP</option>
@@ -626,7 +688,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
           type="number"
           min="0"
           style={inputStyle}
-          placeholder="např. 10000"
+          placeholder="např. 12499"
           value={monthlyLimit}
           onChange={(e) => setMonthlyLimit(e.target.value)}
         />
@@ -638,7 +700,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
           type="button"
           style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", padding: 0, cursor: "pointer" }}
         >
-          <div style={{ width: 44, height: 26, borderRadius: 13, background: trackTips ? C.green : C.line, position: "relative", transition: "background 0.15s" }}>
+          <div style={{ width: 44, height: 26, borderRadius: 13, background: trackTips ? C.blue : C.line, position: "relative", transition: "background 0.15s" }}>
             <div style={{ width: 22, height: 22, borderRadius: "50%", background: "#fff", position: "absolute", top: 2, left: trackTips ? 20 : 2, transition: "left 0.15s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
           </div>
           <span style={{ fontSize: 13, color: C.sub }}>{trackTips ? "evidovat u směn" : "neevidovat"}</span>
@@ -651,7 +713,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
           type="button"
           style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", padding: 0, cursor: "pointer" }}
         >
-          <div style={{ width: 44, height: 26, borderRadius: 13, background: trackBonus ? C.green : C.line, position: "relative", transition: "background 0.15s" }}>
+          <div style={{ width: 44, height: 26, borderRadius: 13, background: trackBonus ? C.blue : C.line, position: "relative", transition: "background 0.15s" }}>
             <div style={{ width: 22, height: 22, borderRadius: "50%", background: "#fff", position: "absolute", top: 2, left: trackBonus ? 20 : 2, transition: "left 0.15s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
           </div>
           <span style={{ fontSize: 13, color: C.sub }}>{trackBonus ? "evidovat u směn" : "neevidovat"}</span>
@@ -664,7 +726,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
           type="button"
           style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", padding: 0, cursor: "pointer" }}
         >
-          <div style={{ width: 44, height: 26, borderRadius: 13, background: trackConsumption ? C.green : C.line, position: "relative", transition: "background 0.15s" }}>
+          <div style={{ width: 44, height: 26, borderRadius: 13, background: trackConsumption ? C.blue : C.line, position: "relative", transition: "background 0.15s" }}>
             <div style={{ width: 22, height: 22, borderRadius: "50%", background: "#fff", position: "absolute", top: 2, left: trackConsumption ? 20 : 2, transition: "left 0.15s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
           </div>
           <span style={{ fontSize: 13, color: C.sub }}>{trackConsumption ? "evidovat u směn" : "neevidovat"}</span>
@@ -1017,7 +1079,7 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
   );
 }
 
-function OverviewScreen({ employers, shiftTypes, shifts, userName, onOpenSettings }) {
+function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpenSettings }) {
   const now = new Date();
   const currentMonthKey = now.toISOString().slice(0, 7);
 
@@ -1182,6 +1244,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, onOpenSetting
               return <option key={key} value={key}>{label}</option>;
             })}
           </select>
+          <AvatarButton id={avatar} onClick={onOpenSettings} />
 
         </div>
       </div>
@@ -1208,6 +1271,13 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, onOpenSetting
           </div>
         </div>
       </div>
+
+      {workedShifts.length === 0 && plannedShifts.length === 0 && (
+        <div className="spay-overview-empty"><MascotCard pose="nevi" title="Tenhle měsíc je zatím prázdný" text={"Přidej první směnu přes modré + dole a hned uvidíš, kolik vyděláš."} /></div>
+      )}
+      {workedShifts.length > 0 && plannedShifts.length === 0 && monthKey === currentMonthKey && (
+        <div className="spay-overview-empty"><MascotCard pose="skace" title="Paráda, makáš!" text={`Tento měsíc už máš ${workedShifts.length} ${workedShifts.length === 1 ? "směnu" : workedShifts.length < 5 ? "směny" : "směn"}. Naplánuj si další.`} /></div>
+      )}
 
       <div className="spay-overview-summary" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: "0 0 12px" }}>Souhrn měsíce</p>
@@ -1735,33 +1805,6 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
         </div>
 
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <button
-            onClick={onStart}
-            aria-label="Start směny"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 5,
-              height: 34,
-              borderRadius: 17,
-              background: C.blue,
-              border: "none",
-              color: "#fff",
-              cursor: "pointer",
-              padding: "0 13px",
-              fontSize: 13,
-              fontWeight: 600,
-            }}
-          >
-            <Play size={12} fill="#fff" /> Start
-          </button>
-          <button
-            onClick={onAdd}
-            style={{ width: 34, height: 34, borderRadius: 17, background: C.blue, border: "none", color: "#fff", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
-            aria-label="Přidat směnu"
-          >
-            <Plus size={17} />
-          </button>
         </div>
       </div>
 
@@ -1783,32 +1826,11 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
         </select>
       </div>
 
-      <button
-        onClick={onAdd}
-        style={{
-          margin: "12px 16px 0",
-          width: "calc(100% - 32px)",
-          border: "none",
-          background: C.card,
-          borderRadius: 16,
-          padding: "13px 14px",
-          display: "flex",
-          alignItems: "center",
-          gap: 11,
-          cursor: "pointer",
-          textAlign: "left",
-          fontFamily: FONT,
-        }}
-      >
-        <div style={{ width: 34, height: 34, borderRadius: 12, background: "var(--sp-blue-soft)", display: "flex", alignItems: "center", justifyContent: "center", color: C.blue }}>
-          <Plus size={18} />
+      {!shifts.some((x) => isLiveShift(x)) && <MascotCard tone="blue" pose="jde" title="Jdeš do práce?" text={"Spusť stopky, až začneš, a Spay ti směnu zapíše sám."}>
+        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+          <button onClick={onStart} style={{ border: "none", background: "#fff", color: C.blue, borderRadius: 12, padding: "9px 14px", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}><Play size={13} fill={C.blue} color={C.blue} /> Spustit směnu</button>
         </div>
-        <div style={{ flex: 1 }}>
-          <p style={{ fontSize: 13, fontWeight: 700, color: C.ink, margin: 0 }}>Rychle přidat směnu</p>
-          <p style={{ fontSize: 11, color: C.sub, margin: "3px 0 0" }}>Vyber datum a vytvoř novou směnu</p>
-        </div>
-        <ChevronRight size={16} color={C.sub} />
-      </button>
+      </MascotCard>}
 
       {nextShift && (() => {
         const emp = employers.find((e) => e.id === nextShift.employer_id);
@@ -1868,9 +1890,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
       )}
 
       {filtered.length === 0 && (
-        <div style={{ margin: "18px 16px 0", background: C.card, borderRadius: 16, padding: "22px 16px", textAlign: "center" }}>
-          <p style={{ fontSize: 14, color: C.sub, margin: 0 }}>Pro vybrané filtry tu zatím nejsou žádné směny.</p>
-        </div>
+        <MascotCard pose="nevi" title="Tady zatím nic není" text={"Pro vybrané filtry nemáš žádné směny. Zkus jiný filtr, nebo přidej novou směnu."} />
       )}
 
       <p style={{ fontSize: 11, color: C.sub, margin: "16px 16px 0", textAlign: "center" }}>
@@ -2888,80 +2908,22 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
         </div>
       </div>
 
-      <div style={{ margin: "12px 16px 0", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-        <button
-          type="button"
-          onClick={shareSchedule}
-          style={{
-            border: "none",
-            background: "var(--sp-blue-soft)",
-            color: C.blue,
-            borderRadius: 14,
-            padding: "12px 12px",
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: "pointer",
-            fontFamily: FONT,
-          }}
-        >
-          Sdílet rozvrh
-        </button>
-
-        <button
-          type="button"
-          onClick={exportSchedule}
-          style={{
-            border: `0.5px solid ${C.line}`,
-            background: C.card,
-            color: C.ink,
-            borderRadius: 14,
-            padding: "12px 12px",
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: "pointer",
-            fontFamily: FONT,
-          }}
-        >
-          Export PDF
-        </button>
-
-        <button
-          type="button"
-          onClick={exportWorkReport}
-          style={{
-            gridColumn: "1 / -1",
-            border: `0.5px solid ${C.line}`,
-            background: C.card,
-            color: C.ink,
-            borderRadius: 14,
-            padding: "12px 12px",
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: "pointer",
-            fontFamily: FONT,
-          }}
-        >
-          Export pracovního výkazu (.xlsx)
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onImportShifts(monthKey)}
-          style={{
-            gridColumn: "1 / -1",
-            border: "none",
-            background: "var(--sp-green-soft)",
-            color: C.green,
-            borderRadius: 14,
-            padding: "12px 12px",
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: "pointer",
-            fontFamily: FONT,
-          }}
-        >
-          Import směn z Google Sheets / Excelu
-        </button>
+      <div style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, overflow: "hidden", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
+        {[
+          { label: "Sdílet rozvrh", sub: "Pošli směny jako obrázek", Icon: Share2, onClick: shareSchedule },
+          { label: "Export PDF", sub: "Přehled směn za měsíc", Icon: FileText, onClick: exportSchedule },
+          { label: "Pracovní výkaz (.xlsx)", sub: "Pro zaměstnavatele nebo účetní", Icon: FileSpreadsheet, onClick: exportWorkReport },
+          { label: "Import směn", sub: "Z Google Sheets nebo Excelu", Icon: Upload, onClick: () => onImportShifts(monthKey) },
+        ].map(({ label, sub, Icon, onClick }, i) => (
+          <button key={label} type="button" onClick={onClick} style={{ width: "100%", border: "none", borderTop: i ? `0.5px solid ${C.line}` : "none", background: "none", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", cursor: "pointer", textAlign: "left", fontFamily: FONT }}>
+            <span style={{ width: 36, height: 36, borderRadius: 12, background: "var(--sp-blue-soft)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Icon size={18} color={C.blue} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}>
+              <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: C.ink }}>{label}</span>
+              <span style={{ display: "block", fontSize: 12, color: C.sub, marginTop: 2 }}>{sub}</span>
+            </span>
+            <ChevronRight size={16} color={C.sub} />
+          </button>
+        ))}
       </div>
 
       {shareInfo && (
@@ -2996,9 +2958,8 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
         </div>
 
         {selectedShifts.length === 0 ? (
-          <div style={{ background: C.card, borderRadius: 16, padding: "18px 16px", textAlign: "center" }}>
-            <Calendar size={22} color={C.sub} />
-            <p style={{ fontSize: 13, color: C.sub, margin: "8px 0 0" }}>Na tento den nemáš žádnou směnu.</p>
+          <div style={{ margin: "0 -16px" }}>
+            <MascotCard pose="sedi" title="Volno! 😎" text={"Na tenhle den nemáš žádnou směnu. Užij si ho, nebo si nějakou přidej."} />
           </div>
         ) : (
           <div style={{ background: C.card, borderRadius: 16, overflow: "hidden" }}>
@@ -3059,6 +3020,24 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   const [savingName, setSavingName] = useState(false);
   const [nameMessage, setNameMessage] = useState("");
   const [nameError, setNameError] = useState("");
+  const currentAvatar = session?.user?.user_metadata?.avatar || DEFAULT_AVATAR;
+  const [pickingAvatar, setPickingAvatar] = useState(false);
+  const [avatarGroup, setAvatarGroup] = useState(currentAvatar.startsWith("h_") ? "holka" : "kluk");
+  const [avatarSaving, setAvatarSaving] = useState("");
+
+  const saveAvatar = async (id) => {
+    setAvatarSaving(id);
+    let result = await supabase.auth.updateUser({ data: { avatar: id } });
+    if (result.error) {
+      const refreshed = await supabase.auth.refreshSession();
+      if (!refreshed.error && refreshed.data?.session) result = await supabase.auth.updateUser({ data: { avatar: id } });
+    }
+    setAvatarSaving("");
+    if (!result.error && result.data?.user) {
+      onProfileUpdated?.(result.data.user);
+      setPickingAvatar(false);
+    }
+  };
 
   useEffect(() => {
     setName(session?.user?.user_metadata?.full_name || "");
@@ -3165,7 +3144,43 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   };
   return (
     <div className="spay-settings-page" style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
-      <p style={{ fontSize: 34, fontWeight: 700, color: C.ink, margin: "12px 20px 18px", letterSpacing: "-0.02em" }}>Nastavení</p>
+      <p style={{ fontSize: 34, fontWeight: 800, color: C.ink, margin: "12px 20px 16px", letterSpacing: "-0.03em" }}>Profil</p>
+
+      <div style={{ margin: "0 16px", background: C.blue, borderRadius: 24, padding: 18, color: "#fff", boxShadow: "0 12px 28px rgba(10,111,230,0.22)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+          <div style={{ position: "relative" }}>
+            <img src={avatarSrc(currentAvatar)} alt="Tvůj avatar" style={{ width: 76, height: 76, borderRadius: "50%", objectFit: "cover", background: "#E9F2FD", boxShadow: "0 0 0 4px rgba(255,255,255,0.35)", display: "block" }} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <p style={{ fontSize: 20, fontWeight: 800, margin: 0, letterSpacing: "-0.01em" }}>{session?.user?.user_metadata?.full_name || "Ahoj!"}</p>
+            <p style={{ fontSize: 13, opacity: 0.8, margin: "3px 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{session?.user?.email}</p>
+          </div>
+        </div>
+        <button onClick={() => setPickingAvatar((v) => !v)} style={{ marginTop: 14, width: "100%", border: "none", borderRadius: 12, background: "rgba(255,255,255,0.16)", color: "#fff", padding: "11px 0", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
+          {pickingAvatar ? "Zavřít výběr" : "Vybrat avatara"}
+        </button>
+        {pickingAvatar && (
+          <div style={{ display: "flex", gap: 6, marginTop: 14, background: "rgba(255,255,255,0.14)", borderRadius: 12, padding: 4 }}>
+            {[["kluk", "Kluk"], ["holka", "Holka"]].map(([g, l]) => (
+              <button key={g} onClick={() => setAvatarGroup(g)} style={{ flex: 1, border: "none", borderRadius: 9, padding: "8px 0", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", background: avatarGroup === g ? "#fff" : "transparent", color: avatarGroup === g ? C.blue : "#fff" }}>{l}</button>
+            ))}
+          </div>
+        )}
+        {pickingAvatar && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10, marginTop: 12 }}>
+            {AVATARS.filter((a) => a.group === avatarGroup).map((a) => {
+              const selected = a.id === currentAvatar;
+              return (
+                <button key={a.id} onClick={() => saveAvatar(a.id)} disabled={!!avatarSaving} aria-label={`Avatar ${a.label}`} style={{ border: "none", background: selected ? "#fff" : "rgba(255,255,255,0.12)", borderRadius: 16, padding: "10px 4px 8px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, fontFamily: FONT, position: "relative" }}>
+                  <img src={avatarSrc(a.id)} alt="" style={{ width: 58, height: 58, borderRadius: "50%", objectFit: "cover", background: "#E9F2FD", opacity: avatarSaving && avatarSaving !== a.id ? 0.5 : 1 }} />
+                  <span style={{ fontSize: 11, fontWeight: 600, color: selected ? C.blue : "#fff" }}>{avatarSaving === a.id ? "Ukládám…" : a.label}</span>
+                  {selected && <span style={{ position: "absolute", top: 6, right: 6, width: 20, height: 20, borderRadius: "50%", background: C.blue, display: "flex", alignItems: "center", justifyContent: "center" }}><Check size={12} color="#fff" strokeWidth={3} /></span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       <SectionHeader>Osobní údaje</SectionHeader>
       <GroupedList>
@@ -3358,7 +3373,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   );
 }
 
-function TabBar({ active, setActive, onAdd }) {
+function TabBar({ active, setActive, onAdd, avatar }) {
   const tabs = [
     { id: "overview", label: "Přehled", Icon: Home },
     { id: "shifts", label: "Směny", Icon: Clock },
@@ -3381,7 +3396,7 @@ function TabBar({ active, setActive, onAdd }) {
         const isActive = active === id;
         return (
           <button key={id} onClick={() => setActive(id)} style={{ flex: 1, background: "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, cursor: "pointer", fontFamily: FONT }}>
-            <Icon size={23} strokeWidth={isActive ? 2.3 : 1.8} color={isActive ? C.blue : C.sub} />
+            {id === "settings" ? <AvatarImg id={avatar} size={24} ring={isActive} /> : <Icon size={23} strokeWidth={isActive ? 2.3 : 1.8} color={isActive ? C.blue : C.sub} />}
             <span style={{ fontSize: 10, fontWeight: isActive ? 600 : 500, color: isActive ? C.blue : C.sub }}>{label}</span>
           </button>
         );
@@ -3404,7 +3419,7 @@ function SplashScreen({ themeVars }) {
         @keyframes spayBar { 0% { transform: translateX(-100%) } 100% { transform: translateX(250%) } }
       `}</style>
       <div style={{ width: 210, height: 210, borderRadius: "50%", background: "#E9F2FD", overflow: "hidden", boxShadow: "0 0 0 14px rgba(255,255,255,0.12)", animation: "spayBob 1.6s ease-in-out infinite" }}>
-        <img src="/maskot/sedi.png" alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={`/maskot/${MASCOT_PREFIX}sedi.jpg`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </div>
       <p style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", margin: "40px 0 0" }}>{lines[i]}</p>
       <p style={{ fontSize: 15, opacity: 0.8, margin: "8px 0 0" }}>Chvilku strpení, hned to bude.</p>
@@ -3508,7 +3523,7 @@ function OnboardingScreen({ session, userId, shiftTypes, refresh, onComplete }) 
         employee_discount_pct: 0,
         icon: "Briefcase",
         icon_color: EMPLOYER_COLORS[0],
-        monthly_limit: employerType === "DPP" ? 10000 : null,
+        monthly_limit: employerType === "DPP" ? 12499 : null,
       })
       .select()
       .single();
@@ -3989,6 +4004,8 @@ export default function App() {
 
   const userId = session?.user?.id;
   const userName = displayName(session);
+  const avatarId = session?.user?.user_metadata?.avatar || DEFAULT_AVATAR;
+  MASCOT_PREFIX = avatarId.startsWith("h_") ? "h_" : "";
   const { employers, shiftTypes, shifts, loading, refresh } = useShiftPayData(userId);
   const liveShift = shifts.find((s) => isLiveShift(s));
   const liveEmployer = liveShift ? employers.find((e) => e.id === liveShift.employer_id) : null;
@@ -4200,14 +4217,14 @@ export default function App() {
           <div style={{ position: "fixed", inset: 0, zIndex: 40 }}><SplashScreen themeVars={themeVars} /></div>
         ) : (
           <>
-            {active === "overview" && <OverviewScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} onOpenSettings={() => setActive("settings")} />}
+            {active === "overview" && <OverviewScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} avatar={avatarId} onOpenSettings={() => setActive("settings")} />}
             {active === "shifts" && <ShiftsScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} onEdit={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} refresh={refresh} onOpenSettings={() => setActive("settings")} />}
             {active === "calendar" && <CalendarScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} onEdit={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} onAddShift={(date) => { setNewShiftDate(date); setSheet("shift"); }} onImportShifts={(key) => { setImportMonthKey(key); setSheet("importShifts"); }} onOpenSettings={() => setActive("settings")} />}
             {active === "settings" && <SettingsScreen employers={employers} shiftTypes={shiftTypes} onAddShiftType={() => { setSelectedShiftType(null); setSheet("shiftType"); }} onEditShiftType={(shiftType) => { setSelectedShiftType(shiftType); setSheet("shiftType"); }} onAddEmployer={() => { setSelectedEmployer(null); setSheet("employer"); }} onEditEmployer={(employer) => { setSelectedEmployer(employer); setSheet("employer"); }} onLogout={() => supabase.auth.signOut()} refresh={refresh} session={session} onProfileUpdated={(user) => setSession((prev) => prev ? { ...prev, user } : prev)} darkMode={darkMode} onToggleDarkMode={() => setDarkMode((value) => !value)} />}
           </>
         )}
       </div>
-      <TabBar active={active} setActive={setActive} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} />
+      <TabBar active={active} setActive={setActive} avatar={avatarId} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} />
       {sheet === "shift" && <AddShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} initialDate={newShiftDate} onClose={() => { setSheet(null); setNewShiftDate(null); }} onSaved={refresh} />}
       {sheet === "editShift" && selectedShift && <EditShiftSheet shift={selectedShift} userId={userId} employers={employers} shiftTypes={shiftTypes} onClose={() => { setSheet(null); setSelectedShift(null); }} onSaved={refresh} />}
       {sheet === "start" && <StartShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} onClose={() => setSheet(null)} onSaved={refresh} />}

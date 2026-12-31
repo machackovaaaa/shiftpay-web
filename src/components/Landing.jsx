@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { ARTICLES } from "../content/articles";
+import { visitorPrefix } from "../lib/mascot";
 
 const css = `
 .lp{--bl:#0A6FE6;--nv:#0B2A5B;--gr:#5A6B86;--lb:#EAF2FF;--bg:#F4F8FF;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;color:var(--nv);background:#fff;min-height:100vh}
@@ -33,7 +35,7 @@ const css = `
 .lp .card .v{font-size:24px;font-weight:800;margin-top:4px}
 .lp .card .s{font-size:13px;color:var(--gr);margin-top:2px}
 .lp .bar{height:8px;border-radius:5px;background:var(--lb);margin-top:10px;overflow:hidden}.lp .bar i{display:block;height:100%;width:81%;background:var(--bl)}
-.lp .c1{top:40px}.lp .c2{top:190px;right:-20px}.lp .c3{top:340px}
+.lp .c1{top:50px;right:26px}.lp .c2{top:210px;right:-17px}.lp .c3{top:355px;right:26px}
 .lp .pill{display:inline-block;background:var(--lb);color:var(--bl);font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;margin-top:8px}
 .lp section{padding:72px 0}
 .lp .eb{font-size:13px;letter-spacing:.12em;font-weight:700;color:var(--bl);text-transform:uppercase}
@@ -44,10 +46,6 @@ const css = `
 .lp .f .n{width:44px;height:44px;border-radius:12px;background:var(--bl);color:#fff;display:grid;place-items:center;font-weight:800}
 .lp .f h3{font-size:20px;margin:18px 0 8px}.lp .f p{font-size:15px;color:var(--gr);line-height:1.5;margin:0}
 .lp .split{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
-.lp .phones{position:relative;height:520px;background:var(--lb);border-radius:36px;overflow:hidden}
-.lp .ph{position:absolute;width:230px;padding:7px;border-radius:46px;background:linear-gradient(145deg,#1a3c75,#0B2A5B);box-shadow:0 24px 50px rgba(11,42,91,.22)}
-.lp .ph img{width:100%;display:block;border-radius:39px}
-.lp .ph1{left:12%;top:44px;transform:rotate(-4deg)}.lp .ph2{left:50%;top:84px;transform:rotate(4deg)}
 .lp .check{list-style:none;margin:26px 0 0;padding:0}.lp .check li{font-size:17px;padding:10px 0 10px 36px;position:relative}
 .lp .check li:before{content:"✓";position:absolute;left:0;top:9px;width:24px;height:24px;border-radius:50%;background:var(--bl);color:#fff;font-size:13px;display:grid;place-items:center;font-weight:800}
 .lp .band{background:var(--bl);border-radius:32px;color:#fff;padding:56px;display:flex;align-items:center;justify-content:space-between;gap:24px}
@@ -73,13 +71,260 @@ const css = `
   .lp .blob{height:370px;width:78%}
   .lp .card{width:200px;padding:12px 14px}.lp .card .v{font-size:20px}
   .lp .c1{top:20px}.lp .c2{top:150px;right:0}.lp .c3{top:280px}
-  .lp .phones{height:440px}.lp .ph{width:180px}.lp .ph1{left:4%}.lp .ph2{left:46%}
+  .lp .phones{height:470px}
   .lp .band{flex-direction:column;align-items:flex-start;padding:32px}
   .lp section{padding:52px 0}
 }
+.lp a{color:inherit}
+.lp .links a{cursor:pointer}
+.lp .art-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;margin-top:36px}
+.lp .art-big{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 6px 24px rgba(11,42,91,.07);cursor:pointer;text-align:left;border:0;padding:0;font:inherit;color:inherit}
+.lp .art-big img{width:100%;aspect-ratio:1200/630;object-fit:cover;display:block}
+.lp .art-big .in{padding:22px 26px 26px}
+.lp .art-big h3{font-size:26px;line-height:1.2;margin:8px 0 10px;letter-spacing:-.5px}
+.lp .art-big p{color:var(--gr);font-size:15px;line-height:1.5;margin:0}
+.lp .art-list{display:flex;flex-direction:column;gap:12px}
+.lp .art-row{display:flex;gap:14px;align-items:center;background:var(--bg);border-radius:18px;padding:12px;cursor:pointer;border:0;text-align:left;font:inherit;color:inherit;width:100%}
+.lp .art-row img{width:84px;height:84px;border-radius:14px;object-fit:cover;flex-shrink:0}
+.lp .art-row h4{font-size:16px;line-height:1.3;margin:0 0 4px}
+.lp .meta{font-size:12px;font-weight:700;color:var(--bl);letter-spacing:.04em;text-transform:uppercase}
+.lp .meta span{color:var(--gr);font-weight:600}
+.lp .faq{margin-top:30px;display:flex;flex-direction:column;gap:10px;max-width:820px}
+.lp .faq details{background:var(--bg);border-radius:16px;padding:16px 20px}
+.lp .faq summary{font-weight:700;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.lp .faq summary::-webkit-details-marker{display:none}
+.lp .faq summary:after{content:"+";color:var(--bl);font-size:22px;line-height:1}
+.lp .faq details[open] summary:after{content:"−"}
+.lp .faq p{color:var(--gr);margin:10px 0 0;line-height:1.55}
+.lp .foot{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.2fr;gap:32px;padding:56px 0 32px}
+.lp .foot h5{font-size:16px;margin:0 0 14px}
+.lp .foot ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.lp .foot li button,.lp .foot li a{background:none;border:0;padding:0;font:500 15px Inter,sans-serif;color:var(--nv);cursor:pointer;text-decoration:none;text-align:left}
+.lp .foot li button:hover,.lp .foot li a:hover{color:var(--bl)}
+.lp .foot .about{color:var(--gr);font-size:14px;line-height:1.6;margin:14px 0 0}
+.lp .bottom{border-top:1px solid #E3EAF5;padding:20px 0 40px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--gr);font-size:13px}
+.lp .article{max-width:760px;margin:0 auto;padding:40px 24px 64px}
+.lp .article .cover{width:100%;border-radius:24px;display:block;margin:20px 0 28px}
+.lp .article h1{font-size:44px;line-height:1.1;letter-spacing:-1.2px;margin:14px 0 0}
+.lp .article .perex{font-size:19px;line-height:1.55;color:var(--gr);margin:16px 0 0}
+.lp .article h2{font-size:24px;margin:30px 0 8px;letter-spacing:-.4px}
+.lp .article p{font-size:17px;line-height:1.7;margin:0 0 12px}
+.lp .article .tip{display:flex;gap:14px;align-items:center;background:var(--lb);border-radius:18px;padding:16px;margin-top:26px}
+.lp .article .tip img{width:64px;height:64px;border-radius:50%;object-fit:cover;flex-shrink:0;background:#E9F2FD}
+.lp .article .tip p{margin:0;font-size:16px}
+.lp .back{background:none;border:0;color:var(--gr);font:600 15px Inter,sans-serif;cursor:pointer;padding:0}
+.lp .cookie{position:fixed;left:16px;right:16px;bottom:16px;z-index:50;max-width:560px;margin:0 auto;background:#fff;border-radius:20px;box-shadow:0 16px 50px rgba(11,42,91,.22);padding:20px 22px}
+.lp .cookie h6{font-size:17px;margin:0 0 6px}
+.lp .cookie p{margin:0;color:var(--gr);font-size:14px;line-height:1.5}
+.lp .cookie .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.lp .cookie .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #E3EAF5;font-size:14px}
+.lp .cookie .opt:first-of-type{margin-top:12px}
+.lp .switch{width:42px;height:24px;border-radius:12px;background:#DCE6F5;position:relative;border:0;cursor:pointer;flex-shrink:0}
+.lp .switch.on{background:var(--bl)}
+.lp .switch i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
+.lp .switch.on i{left:21px}
+.lp .switch:disabled{opacity:.6;cursor:default}
+.lp .legal{max-width:760px;margin:0 auto;padding:40px 24px 64px}
+.lp .legal h1{font-size:40px;letter-spacing:-1px;margin:14px 0 8px}
+.lp .legal h2{font-size:20px;margin:26px 0 8px}
+.lp .legal p,.lp .legal li{font-size:16px;line-height:1.65;color:#2A3F66}
+@media (max-width:980px){.lp .art-grid{grid-template-columns:1fr}.lp .foot{grid-template-columns:1fr 1fr}}
+@media (max-width:600px){.lp .foot{grid-template-columns:1fr}.lp .article h1{font-size:32px}.lp .art-row img{width:72px;height:72px}}
+.lp .price{background:var(--bg);border-radius:32px;padding:40px}
+.lp .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.lp .plan{background:#fff;border-radius:22px;padding:24px;box-shadow:0 4px 18px rgba(11,42,91,.05);position:relative}
+.lp .plan.main{background:var(--bl);color:#fff}
+.lp .plan small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gr)}
+.lp .plan.main small{color:rgba(255,255,255,.8)}
+.lp .plan .amt{font-size:52px;font-weight:800;letter-spacing:-1.5px;margin:6px 0 0;line-height:1.05}
+.lp .plan .per{font-size:13px;color:var(--gr);margin:6px 0 0}
+.lp .plan.main .per{color:rgba(255,255,255,.8)}
+.lp .plan hr{border:0;border-top:1px solid #E3EAF5;margin:18px 0}
+.lp .plan.main hr{border-top-color:rgba(255,255,255,.25)}
+.lp .plan ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:15px}
+.lp .plan li{display:flex;gap:10px;align-items:flex-start}
+.lp .plan li:before{content:"✓";color:var(--bl);font-weight:800}
+.lp .plan.main li:before{color:#fff}
+.lp .badge{position:absolute;top:18px;right:18px;background:#1E9E55;color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;border-radius:999px;padding:5px 10px}
+.lp .plan .btn{width:100%;margin-top:22px}
+.lp .plan.main .btn{background:#fff;color:var(--bl)}
+.lp .strip{margin-top:16px;background:var(--lb);border-radius:16px;padding:14px;text-align:center;font-weight:700;font-size:15px}
+@media (max-width:900px){.lp .plans{grid-template-columns:1fr}.lp .price{padding:24px}}
+.lp .contact{background:var(--bl);color:#fff;border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:4px}
+.lp .contact img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#E9F2FD;flex-shrink:0;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
+.lp .contact p{margin:10px 0 14px;opacity:.9;font-size:14px;line-height:1.5}
+.lp .contact .mail{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--bl);text-decoration:none;font-size:15px;padding:12px 16px}
+.lp .phones{position:relative;height:600px;background:linear-gradient(160deg,#EAF2FF,#D9E8FF);border-radius:36px;overflow:hidden}
+.lp .ph{position:absolute;width:220px;padding:9px;border-radius:52px;background:#0F1626;box-shadow:inset 0 0 0 1.5px #3A4458,0 0 0 1px rgba(255,255,255,.6),0 30px 60px rgba(11,42,91,.28)}
+.lp .ph:before{content:"";position:absolute;top:19px;left:50%;transform:translateX(-50%);width:74px;height:22px;border-radius:12px;background:#0F1626;z-index:2}
+.lp .ph img{width:100%;display:block;border-radius:43px}
+.lp .ph1{left:calc(50% - 220px + 8px);top:50px;z-index:2}
+.lp .ph2{left:calc(50% + 6px);top:80px;z-index:1;transform:scale(.94);transform-origin:top left;opacity:.97}
+@media (max-width:600px){.lp .ph{width:170px;padding:7px;border-radius:38px}.lp .ph img{border-radius:31px}.lp .ph:before{top:14px;width:54px;height:16px}.lp .ph1{left:calc(50% - 170px + 6px);top:40px}.lp .ph2{left:calc(50% + 2px);top:64px}}
 `;
 
+
+const COOKIE_KEY = "spay-cookie-consent";
+function nb(text) {
+  // Pevná mezera za jednopísmennými slovy, aby nezůstávala na konci řádku.
+  return String(text).replace(/(^|[\s(„])([vVkKsSzZoOuUiIaA]) (?=\S)/g, "$1$2\u00a0");
+}
+
+function CookieBar({ open, onClose }) {
+  const [settings, setSettings] = useState(false);
+  const [analytics, setAnalytics] = useState(false);
+  if (!open) return null;
+  const save = (value) => {
+    try { localStorage.setItem(COOKIE_KEY, JSON.stringify({ necessary: true, analytics: value, at: new Date().toISOString() })); } catch {}
+    onClose();
+  };
+  return (
+    <div className="cookie" role="dialog" aria-label="Nastavení cookies">
+      <h6>Používáme cookies 🍪</h6>
+      <p>{nb("Spay používá jen nezbytné cookies a úložiště prohlížeče, aby fungovalo přihlášení a tvoje nastavení. Analytické cookies zatím nepoužíváme, ale můžeš si dopředu vybrat, jestli s nimi souhlasíš.")}</p>
+      {settings && (
+        <div>
+          <div className="opt"><span><b>Nezbytné</b><br /><span style={{ color: "var(--gr)" }}>Přihlášení, tmavý režim, tvoje volby</span></span><button className="switch on" disabled aria-label="Nezbytné cookies jsou vždy zapnuté"><i /></button></div>
+          <div className="opt"><span><b>Analytické</b><br /><span style={{ color: "var(--gr)" }}>Anonymní statistiky návštěvnosti</span></span><button className={`switch${analytics ? " on" : ""}`} onClick={() => setAnalytics((v) => !v)} aria-label="Přepnout analytické cookies"><i /></button></div>
+        </div>
+      )}
+      <div className="row">
+        {settings ? (
+          <button className="btn p" onClick={() => save(analytics)}>Uložit volbu</button>
+        ) : (
+          <>
+            <button className="btn g" onClick={() => setSettings(true)}>Nastavení</button>
+            <button className="btn o" onClick={() => save(false)}>Jen nezbytné</button>
+            <button className="btn p" onClick={() => save(true)}>Přijmout vše</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ArticleView({ a, go, onSignUp }) {
+  return (
+    <article className="article">
+      <button className="back" onClick={() => go("#poradna")}>← Zpět na Poradnu</button>
+      <div className="meta" style={{ marginTop: 22 }}>{a.tag} <span>· {a.date} · {a.read} čtení</span></div>
+      <h1>{nb(a.title)}</h1>
+      <p className="perex">{nb(a.perex)}</p>
+      <img className="cover" src={`/clanky/${a.slug}.jpg`} alt="" />
+      {a.body.map(([type, text], i) => {
+        if (type === "h") return <h2 key={i}>{nb(text)}</h2>;
+        if (type === "tip") return (
+          <div className="tip" key={i}><img src={`/avatar/${a.pose.startsWith("h_") ? "h_skace" : "skace"}.jpg`} alt="" /><p><b>Tip od Spay:</b> {nb(text)}</p></div>
+        );
+        return <p key={i}>{nb(text)}</p>;
+      })}
+      <div className="band" style={{ marginTop: 40, padding: 32 }}>
+        <div><h2 style={{ color: "#fff", margin: "0 0 6px", fontSize: 28 }}>Měj směny i výplatu pod kontrolou.</h2><p>{nb("Spay je pro studenty zdarma.")}</p></div>
+        <button className="btn" onClick={onSignUp}>Založit účet zdarma</button>
+      </div>
+      <p style={{ fontSize: 13, color: "var(--gr)", marginTop: 24 }}>{nb("Článek má informativní charakter a nenahrazuje odbornou daňovou ani právní radu. Aktuální částky si vždy ověř u zaměstnavatele nebo na webu státní správy.")}</p>
+    </article>
+  );
+}
+
+function LegalView({ kind, go, openCookies }) {
+  const terms = kind === "podminky";
+  return (
+    <div className="legal">
+      <button className="back" onClick={() => go("")}>← Zpět na úvod</button>
+      {terms ? (
+        <>
+          <h1>Podmínky používání</h1>
+          <p>{nb("Spay je školní projekt týmu studentů. Aplikace slouží k osobní evidenci směn a orientačnímu výpočtu výdělku.")}</p>
+          <h2>Co Spay je a není</h2>
+          <p>{nb("Výpočty v aplikaci jsou orientační. Spay není mzdová účetní ani daňový poradce a nenese odpovědnost za rozdíly oproti skutečné výplatě. Za správnost zadaných údajů odpovídá uživatel.")}</p>
+          <h2>Účet</h2>
+          <p>{nb("Účet si zakládáš zdarma pomocí e-mailu a hesla. Své přihlašovací údaje nikomu neposílej. Účet můžeš kdykoli zrušit – stačí nám napsat.")}</p>
+          <h2>Spay Plus</h2>
+          <p>{nb("Placená verze Spay Plus je zatím ve fázi návrhu a v aplikaci se neplatí. Prvních 250 uživatelů ji bude mít navždy zdarma.")}</p>
+        </>
+      ) : (
+        <>
+          <h1>Ochrana osobních údajů</h1>
+          <p>{nb("Záleží nám na tom, aby tvoje data zůstala jen tvoje. Tady je přehled, co ukládáme a proč.")}</p>
+          <h2>Jaké údaje ukládáme</h2>
+          <ul>
+            <li>{nb("e-mail a jméno, které zadáš při registraci,")}</li>
+            <li>{nb("tvoje směny, zaměstnavatele a nastavení (např. avatar, tmavý režim).")}</li>
+          </ul>
+          <h2>Kde jsou uložené</h2>
+          <p>{nb("Data jsou uložená v databázi Supabase. Každý uživatel vidí jen svoje vlastní záznamy. Údaje nikomu neprodáváme ani nepředáváme pro reklamu.")}</p>
+          <h2>Cookies a úložiště prohlížeče</h2>
+          <p>{nb("Používáme jen nezbytné cookies a úložiště prohlížeče pro přihlášení a tvoje nastavení. Analytické cookies zatím nepoužíváme. Svoji volbu můžeš kdykoli změnit.")}</p>
+          <p><button className="btn o" onClick={openCookies}>Nastavení cookies</button></p>
+        </>
+      )}
+    </div>
+  );
+}
+
+function ArticlesSection({ go, all }) {
+  const [first, ...rest] = ARTICLES;
+  return (
+    <section id="poradna" style={{ paddingTop: all ? 40 : 0 }}>
+      <div className="wrap">
+        <div className="eb">Poradna</div>
+        <h2>{nb("Provedeme tě světem brigád.")}</h2>
+        <p className="sub">{nb("Praktické články o DPP, DPČ, daních a výplatě. Srozumitelně a bez paragrafů.")}</p>
+        <div className="art-grid">
+          <button className="art-big" onClick={() => go(`#clanek/${first.slug}`)}>
+            <img src={`/clanky/${first.slug}.jpg`} alt="" />
+            <div className="in">
+              <div className="meta">{first.tag} <span>· {first.date}</span></div>
+              <h3>{nb(first.title)}</h3>
+              <p>{nb(first.perex)}</p>
+            </div>
+          </button>
+          <div className="art-list">
+            {rest.map((a) => (
+              <button key={a.slug} className="art-row" onClick={() => go(`#clanek/${a.slug}`)}>
+                <img src={`/clanky/${a.slug}-m.jpg`} alt="" />
+                <div><div className="meta">{a.tag} <span>· {a.read}</span></div><h4>{nb(a.title)}</h4></div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const FAQ = [
+  ["Je Spay opravdu zdarma?", "Ano. Pro studenty je Spay zdarma. Placená verze Spay Plus s extra funkcemi je zatím v plánu a prvních 250 uživatelů ji bude mít navždy zdarma."],
+  ["Musím si Spay stahovat z App Store nebo Google Play?", "Ne. Spay je webová aplikace. Otevřeš ji v prohlížeči a v menu prohlížeče si ji přidáš na plochu – pak se chová jako běžná appka."],
+  ["Hlídá Spay limity DPP i DPČ?", "Ano. U každého zaměstnavatele nastavíš typ smlouvy a měsíční limit. Na Přehledu pak vidíš, kolik ti do limitu zbývá."],
+  ["Jsou moje data v bezpečí?", "Data jsou uložená v zabezpečené databázi a každý uživatel vidí jen svoje vlastní směny. Nikomu je neprodáváme."],
+  ["Můžu si směny vyexportovat?", "Ano. Rozpis směn si vyexportuješ do PDF a pracovní výkaz do Excelu (.xlsx). Směny si také můžeš naimportovat z Google Sheets."],
+];
+
 export default function Landing({ onLogin, onSignUp }) {
+  const [route, setRoute] = useState(() => window.location.hash || "");
+  const [cookieOpen, setCookieOpen] = useState(() => { try { return !localStorage.getItem(COOKIE_KEY); } catch { return true; } });
+  useEffect(() => {
+    const onHash = () => setRoute(window.location.hash || "");
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const go = (hash) => {
+    const page = hash.startsWith("#clanek/") || hash === "#podminky" || hash === "#soukromi";
+    if (hash === "") { history.pushState(null, "", window.location.pathname); setRoute(""); window.scrollTo(0, 0); return; }
+    window.location.hash = hash;
+    if (page) window.scrollTo(0, 0);
+  };
+  useEffect(() => {
+    if (route && !route.startsWith("#clanek/") && route !== "#podminky" && route !== "#soukromi") {
+      const el = document.getElementById(route.slice(1));
+      if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
+    }
+  }, [route]);
+  const article = route.startsWith("#clanek/") ? ARTICLES.find((a) => `#clanek/${a.slug}` === route) : null;
+  const legal = route === "#podminky" ? "podminky" : route === "#soukromi" ? "soukromi" : null;
+
   return (
     <div className="lp">
       <style>{css}</style>
@@ -87,11 +332,12 @@ export default function Landing({ onLogin, onSignUp }) {
         <div className="wrap">
           <header>
             <div className="nav">
-              <div className="logo"><i>Spay</i>Spay</div>
+              <button className="logo" onClick={() => go("")} style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit" }}><i>Spay</i>Spay</button>
               <nav className="links">
                 <a href="#funkce">Funkce</a>
-                <a href="#web">Bez instalace</a>
-                <a href="#ceny">Ceny</a>
+                <a href="#poradna">Poradna</a>
+                <a href="#dotazy">Časté dotazy</a>
+                <a href="#ceny">Ceník</a>
               </nav>
               <div className="right">
                 <button className="btn p top" onClick={onSignUp}>Založit účet zdarma</button>
@@ -100,10 +346,10 @@ export default function Landing({ onLogin, onSignUp }) {
             </div>
           </header>
 
-          <div className="hgrid">
+          {!article && !legal && (<div className="hgrid">
             <div>
-              <h1>Směny, výplata a limity. <span>Konečně v klidu.</span></h1>
-              <p className="lead">Zapiš směnu za pár vteřin a hned víš, kolik ti přijde. Spay hlídá limity DPP i DPČ, dýška i bonusy – bez Excelu a papírků.</p>
+              <h1>Směny,<br />výplata a limity. <span>Konečně v klidu.</span></h1>
+              <p className="lead">Zapiš směnu za pár vteřin a hned víš, kolik ti přijde.<br />Spay hlídá limity DPP i DPČ, dýška i bonusy – bez Excelu a poznámek.</p>
               <div className="cta">
                 <button className="btn p" onClick={onSignUp}>Začít zdarma</button>
                 <a href="#funkce" className="btn o" style={{ textDecoration: "none" }}>Jak to funguje</a>
@@ -111,14 +357,16 @@ export default function Landing({ onLogin, onSignUp }) {
               <div className="trust"><span className="dot" /><span><b>Prvních 250 uživatelů</b> má Spay Plus navždy zdarma</span></div>
             </div>
             <div className="stage">
-              <div className="blob"><img src="/maskot/ukazuje.png" alt="Ambasador Spay" /></div>
+              <div className="blob"><img src={`/maskot/${visitorPrefix()}hero_ukazuje.jpg`} alt="Ambasador Spay" /></div>
               <div className="card c1"><small>Tento měsíc</small><div className="v">12 480 Kč</div><div className="s">14 směn · 86 h</div></div>
               <div className="card c2"><small>Limit DPP</small><div className="v">zbývá 2 300 Kč</div><div className="bar"><i /></div><div className="s">do limitu bez odvodů</div></div>
               <div className="card c3"><small>Další směna</small><div className="v">Út 14:00</div><span className="pill">Kavárna · 6 h</span></div>
             </div>
-          </div>
+          </div>)}
         </div>
       </div>
+
+      {article ? <ArticleView a={article} go={go} onSignUp={onSignUp} /> : legal ? <LegalView kind={legal} go={go} openCookies={() => setCookieOpen(true)} /> : (<>
 
       <section id="funkce">
         <div className="wrap">
@@ -149,15 +397,97 @@ export default function Landing({ onLogin, onSignUp }) {
         </div>
       </section>
 
-      <section id="ceny" style={{ paddingTop: 0 }}>
+      <ArticlesSection go={go} />
+
+      <section id="dotazy">
         <div className="wrap">
-          <div className="band">
-            <div><h2>Studenti mají Spay zdarma.</h2><p>Spay Plus za 99 Kč měsíčně nebo 990 Kč ročně.</p></div>
-            <button className="btn" onClick={onSignUp}>Založit účet zdarma</button>
+          <div className="eb">Časté dotazy</div>
+          <h2>Na co se nás ptáte.</h2>
+          <div className="faq">
+            {FAQ.map(([q, a]) => (
+              <details key={q}><summary>{nb(q)}</summary><p>{nb(a)}</p></details>
+            ))}
           </div>
-          <footer><span>© 2026 Tým Spay · školní projekt</span><span>Funkce · Ceny · Kontakt</span></footer>
         </div>
       </section>
+
+      <section id="ceny" style={{ paddingTop: 0 }}>
+        <div className="wrap">
+          <div className="price">
+            <div className="eb">Ceník</div>
+            <h2>Ceny a předplatné.</h2>
+            <p className="sub">Studenti zdarma, ostatní si vyberou měsíční nebo roční placení.</p>
+            <div className="plans">
+              <div className="plan main">
+                <small>Studenti</small>
+                <p className="amt">0 Kč</p>
+                <p className="per">měsíčně · po ověření statusu studenta</p>
+                <hr />
+                <ul><li>Neomezený počet směn</li><li>Automatický výpočet výdělku</li><li>DPP i DPČ</li><li>Export do PDF a Excelu</li></ul>
+                <button className="btn" onClick={onSignUp}>Začít zdarma</button>
+              </div>
+              <div className="plan">
+                <small>Spay Plus · měsíčně</small>
+                <p className="amt">99 Kč</p>
+                <p className="per">za měsíc · kdykoliv zrušíš</p>
+                <hr />
+                <ul><li>Vše ze základu</li><li>Notifikace a připomínky směn</li><li>Widget na plochu</li><li>Pro nestudenty</li></ul>
+                <button className="btn o" onClick={onSignUp}>Vybrat měsíční</button>
+              </div>
+              <div className="plan">
+                <span className="badge">VÝHODNĚJŠÍ</span>
+                <small>Spay Plus · ročně</small>
+                <p className="amt">990 Kč</p>
+                <p className="per">za rok · 2 měsíce zdarma</p>
+                <hr />
+                <ul><li>Vše ze Spay Plus</li><li>Vychází na 82,50 Kč měsíčně</li><li>Ušetříš 198 Kč ročně</li><li>Pro nestudenty</li></ul>
+                <button className="btn o" onClick={onSignUp}>Vybrat roční</button>
+              </div>
+            </div>
+            <div className="strip">Prvních 250 uživatelů má Spay Plus navždy zdarma – odměna za důvěru.</div>
+          </div>
+        </div>
+      </section>
+      </>)}
+
+      <div style={{ background: "var(--bg)" }}>
+        <div className="wrap">
+          <div className="foot">
+            <div>
+              <div className="logo"><i>Spay</i>Spay</div>
+              <p className="about">Aplikace pro studenty a brigádníky na evidenci směn, výplaty a limitů DPP i DPČ. Školní projekt týmu Spay.</p>
+            </div>
+            <div>
+              <h5>Spay</h5>
+              <ul>
+                <li><a href="#funkce">Funkce</a></li>
+                <li><a href="#poradna">Poradna</a></li>
+                <li><a href="#dotazy">Časté dotazy</a></li>
+                <li><a href="#ceny">Ceník</a></li>
+              </ul>
+            </div>
+            <div>
+              <h5>Informace</h5>
+              <ul>
+                <li><button onClick={() => go("#podminky")}>Podmínky používání</button></li>
+                <li><button onClick={() => go("#soukromi")}>Ochrana osobních údajů</button></li>
+                <li><button onClick={() => setCookieOpen(true)}>Nastavení cookies</button></li>
+              </ul>
+            </div>
+            <div className="contact">
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <img src={`/avatar/${visitorPrefix()}skace.jpg`} alt="" />
+                <b style={{ fontSize: 18 }}>Máš dotaz?</b>
+              </div>
+              <p>Napiš nám a ozveme se co nejdřív.</p>
+              <a className="btn mail" href="mailto:info@spay.cz">info@spay.cz</a>
+            </div>
+          </div>
+          <div className="bottom"><span>© 2027 Tým Spay</span><span>školní projekt</span></div>
+        </div>
+      </div>
+
+      <CookieBar open={cookieOpen} onClose={() => setCookieOpen(false)} />
     </div>
   );
 }
