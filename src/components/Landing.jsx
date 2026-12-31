@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ARTICLES } from "../content/articles";
 import { visitorPrefix } from "../lib/mascot";
+import { CalendarClock, Wallet, BriefcaseBusiness, FileSpreadsheet } from "lucide-react";
 
 const css = `
 .lp{--bl:#0A6FE6;--nv:#0B2A5B;--gr:#5A6B86;--lb:#EAF2FF;--bg:#F4F8FF;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;color:var(--nv);background:#fff;min-height:100vh}
@@ -43,7 +44,7 @@ const css = `
 .lp .sub{font-size:18px;color:var(--gr);max-width:620px;margin:0;line-height:1.5}
 .lp .feat{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:40px}
 .lp .f{background:var(--bg);border-radius:22px;padding:26px}
-.lp .f .n{width:44px;height:44px;border-radius:12px;background:var(--bl);color:#fff;display:grid;place-items:center;font-weight:800}
+.lp .f .n{width:44px;height:44px;color:var(--bl);display:grid;place-items:start;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
 .lp .f h3{font-size:20px;margin:18px 0 8px}.lp .f p{font-size:15px;color:var(--gr);line-height:1.5;margin:0}
 .lp .split{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
 .lp .check{list-style:none;margin:26px 0 0;padding:0}.lp .check li{font-size:17px;padding:10px 0 10px 36px;position:relative}
@@ -154,9 +155,43 @@ const css = `
 .lp .contact img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#E9F2FD;flex-shrink:0;box-shadow:0 0 0 3px rgba(255,255,255,.3)}
 .lp .contact p{margin:10px 0 14px;opacity:.9;font-size:14px;line-height:1.5}
 .lp .contact .mail{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--bl);text-decoration:none;font-size:15px;padding:12px 16px}
-.lp .phones{position:relative;height:600px;background:linear-gradient(160deg,#EAF2FF,#D9E8FF);border-radius:36px;overflow:hidden}
+.lp .phones{position:relative;height:640px}
 .lp .phones{display:flex;align-items:center;justify-content:center}
-.lp .phones .tel{width:94%;max-height:92%;object-fit:contain;filter:drop-shadow(0 30px 40px rgba(11,42,91,.22))}
+.lp .phones .tel{width:118%;max-width:none;max-height:100%;object-fit:contain;filter:drop-shadow(0 34px 44px rgba(11,42,91,.22));animation:lpFloat 6s ease-in-out infinite}
+@media (max-width:900px){.lp .phones{height:auto}.lp .phones .tel{width:100%}}
+
+/* motion */
+@keyframes lpUp{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+@keyframes lpIn{from{opacity:0;transform:translateX(40px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes lpPop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes lpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes lpBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(.6deg)}}
+@keyframes lpBar{from{width:0}}
+@keyframes lpGlow{0%,100%{box-shadow:0 0 0 0 rgba(10,111,230,.35)}50%{box-shadow:0 0 0 10px rgba(10,111,230,0)}}
+.lp .hgrid h1{animation:lpUp .8s cubic-bezier(.2,.7,.2,1) both}
+.lp .hgrid .lead{animation:lpUp .8s .12s cubic-bezier(.2,.7,.2,1) both}
+.lp .hgrid .cta{animation:lpUp .8s .24s cubic-bezier(.2,.7,.2,1) both}
+.lp .hgrid .trust{animation:lpUp .8s .36s cubic-bezier(.2,.7,.2,1) both}
+.lp .blob{animation:lpPop .9s .1s cubic-bezier(.2,.7,.2,1) both}
+.lp .blob img{animation:lpBob 5s 1s ease-in-out infinite;transform-origin:50% 100%}
+.lp .card.c1{animation:lpIn .7s .45s cubic-bezier(.2,.7,.2,1) both,lpFloat 5.5s 1.2s ease-in-out infinite}
+.lp .card.c2{animation:lpIn .7s .6s cubic-bezier(.2,.7,.2,1) both,lpFloat 6.5s 1.4s ease-in-out infinite}
+.lp .card.c3{animation:lpIn .7s .75s cubic-bezier(.2,.7,.2,1) both,lpFloat 6s 1.6s ease-in-out infinite}
+.lp .card .bar i{animation:lpBar 1.4s 1s cubic-bezier(.2,.7,.2,1) both}
+.lp .trust .dot{animation:lpGlow 2.2s ease-in-out infinite}
+.lp .btn{transition:transform .2s ease,box-shadow .2s ease,background .2s}
+.lp .btn:hover{transform:translateY(-2px)}
+.lp .btn.p:hover{box-shadow:0 12px 26px rgba(10,111,230,.32)}
+.lp .f{transition:transform .3s ease,box-shadow .3s ease}
+.lp .f:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(11,42,91,.10)}
+.lp .f:hover .n{transform:scale(1.15) rotate(-6deg)}
+.lp .plan{transition:transform .3s ease,box-shadow .3s ease}
+.lp .plan:hover{transform:translateY(-6px)}
+.lp .rv{opacity:0;transform:translateY(34px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+.lp .rv.in{opacity:1;transform:none}
+.lp .f.rv.in:hover,.lp .plan.rv.in:hover{transform:translateY(-6px)}
+.lp .f.rv,.lp .plan.rv{transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .5s cubic-bezier(.2,.7,.2,1),box-shadow .3s ease}
+@media (prefers-reduced-motion:reduce){.lp *,.lp *:before{animation:none!important;transition:none!important}.lp .rv{opacity:1;transform:none}}
 .lp .ph{position:absolute;width:220px;padding:9px;border-radius:52px;background:#0F1626;box-shadow:inset 0 0 0 1.5px #3A4458,0 0 0 1px rgba(255,255,255,.6),0 30px 60px rgba(11,42,91,.28)}
 .lp .ph:before{content:"";position:absolute;top:19px;left:50%;transform:translateX(-50%);width:74px;height:22px;border-radius:12px;background:#0F1626;z-index:2}
 .lp .ph img{width:100%;display:block;border-radius:43px}
@@ -324,6 +359,22 @@ export default function Landing({ onLogin, onSignUp }) {
       if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
     }
   }, [route]);
+  useEffect(() => {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const sel = ".lp section .eb, .lp section h2, .lp section .sub, .lp .f, .lp .phones, .lp .plan, .lp .price, .lp .strip, .lp .faq details, .lp .art, .lp .band, .lp .foot > *, .lp .cover, .lp .perex";
+    const els = Array.from(document.querySelectorAll(sel)).filter((el) => !el.closest(".hero"));
+    els.forEach((el) => {
+      el.classList.add("rv");
+      const sibs = Array.from(el.parentElement.children).filter((c) => c.matches(sel));
+      el.style.transitionDelay = `${Math.min(sibs.indexOf(el), 5) * 90}ms`;
+    });
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { if (e.isIntersecting) { const t = e.target; t.classList.add("in"); io.unobserve(t); setTimeout(() => { t.style.transitionDelay = ""; }, 1400); } });
+    }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [route]);
+
   const article = route.startsWith("#clanek/") ? ARTICLES.find((a) => `#clanek/${a.slug}` === route) : null;
   const legal = route === "#podminky" ? "podminky" : route === "#soukromi" ? "soukromi" : null;
 
@@ -376,10 +427,10 @@ export default function Landing({ onLogin, onSignUp }) {
           <h2>Všechno k brigádě na jednom místě.</h2>
           <p className="sub">Od zápisu směny po export pro účetní. Jednoduše, přehledně a v klidu.</p>
           <div className="feat">
-            <div className="f"><div className="n">01</div><h3>Směny</h3><p>Zápis za pár vteřin, kalendář a vlastní typy směn.</p></div>
-            <div className="f"><div className="n">02</div><h3>Peníze</h3><p>Výdělek v reálném čase vč. dýšek, bonusů a jídla.</p></div>
-            <div className="f"><div className="n">03</div><h3>Práce</h3><p>Víc brigád najednou a hlídání limitů DPP/DPČ.</p></div>
-            <div className="f"><div className="n">04</div><h3>Data</h3><p>Export do PDF a Excelu, import z Google Sheets.</p></div>
+            <div className="f"><div className="n"><CalendarClock size={34} strokeWidth={1.8} /></div><h3>Směny</h3><p>Zápis za pár vteřin, kalendář a vlastní typy směn.</p></div>
+            <div className="f"><div className="n"><Wallet size={34} strokeWidth={1.8} /></div><h3>Peníze</h3><p>Výdělek v reálném čase vč. dýšek, bonusů a jídla.</p></div>
+            <div className="f"><div className="n"><BriefcaseBusiness size={34} strokeWidth={1.8} /></div><h3>Práce</h3><p>Víc brigád najednou a hlídání limitů DPP/DPČ.</p></div>
+            <div className="f"><div className="n"><FileSpreadsheet size={34} strokeWidth={1.8} /></div><h3>Data</h3><p>Export do PDF a Excelu, import z Google Sheets.</p></div>
           </div>
         </div>
       </section>
@@ -456,7 +507,7 @@ export default function Landing({ onLogin, onSignUp }) {
           <div className="foot">
             <div>
               <div className="logo"><i>Spay</i>Spay</div>
-              <p className="about">Aplikace pro studenty a brigádníky na evidenci směn, výplaty a limitů DPP i DPČ. Školní projekt týmu Spay.</p>
+              <p className="about">Aplikace pro studenty a brigádníky na evidenci směn, výplaty a limitů DPP i DPČ. Školní projekt Nikol a Karolíny.</p>
             </div>
             <div>
               <h5>Spay</h5>
