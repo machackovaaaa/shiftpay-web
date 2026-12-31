@@ -87,7 +87,10 @@ export default function Login({ onBack, initialMode = "signIn" }) {
     setLoading(false);
 
     if (resetError) {
-      setError(resetError.message);
+      const msg = (resetError.message || "").toLowerCase();
+      setError(msg.includes("rate") || resetError.status === 429
+        ? "Poslali jsme už hodně e-mailů za sebou. Zkus to prosím za chvíli znovu."
+        : "E-mail se teď nepodařilo odeslat. Zkus to prosím později, případně nám napiš na\u00a0info@spay.cz.");
       return;
     }
 
