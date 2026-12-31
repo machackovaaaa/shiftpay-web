@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ARTICLES } from "../content/articles";
 import { FAQ } from "../content/faq";
+import { PAGES, PAGES_CSS, PAGE_META, SubPage, PricingPlans } from "./Pages";
 import { visitorPrefix } from "../lib/mascot";
 import { CalendarClock, Wallet, BriefcaseBusiness, FileSpreadsheet } from "lucide-react";
 
@@ -340,6 +341,7 @@ function ArticlesSection({ go, all }) {
             ))}
           </div>
         </div>
+        <a className="more" href="/poradna" onClick={(e) => { e.preventDefault(); go("poradna"); }}>Všechny články →</a>
       </div>
     </section>
   );
@@ -351,7 +353,7 @@ const SITE = "https://spay-cz.vercel.app";
 function parseRoute() {
   const p = window.location.pathname.replace(/\/+$/, "");
   if (p.startsWith("/clanek/")) return "clanek/" + p.slice(8);
-  if (p === "/podminky" || p === "/soukromi") return p.slice(1);
+  if (p === "/podminky" || p === "/soukromi" || PAGES.includes(p.slice(1))) return p.slice(1);
   return "";
 }
 function scrollToId(id) {
@@ -363,6 +365,7 @@ function routeMeta(route) {
     const a = ARTICLES.find((x) => `clanek/${x.slug}` === route);
     if (a) return { title: `${a.title} | Spay`, description: a.perex, url: `${SITE}/clanek/${a.slug}` };
   }
+  if (PAGE_META[route]) return { ...PAGE_META[route], url: `${SITE}/${route}` };
   if (route === "podminky") return { title: "Podmínky používání | Spay", description: "Podmínky používání aplikace Spay pro evidenci směn a výplaty.", url: `${SITE}/podminky` };
   if (route === "soukromi") return { title: "Ochrana osobních údajů | Spay", description: "Jaké údaje Spay ukládá, proč a kdo nám s tím pomáhá.", url: `${SITE}/soukromi` };
   return { title: "Spay – směny a výplata v klidu", description: "Zapiš směnu za pár vteřin a hned víš, kolik ti přijde. Spay hlídá limity DPP i DPČ, dýška i bonusy.", url: `${SITE}/` };
@@ -425,20 +428,23 @@ export default function Landing({ onLogin, onSignUp }) {
 
   const article = route.startsWith("clanek/") ? ARTICLES.find((a) => `clanek/${a.slug}` === route) : null;
   const legal = route === "podminky" || route === "soukromi" ? route : null;
+  const page = PAGES.includes(route) ? route : null;
+  const L = (to, label, cls) => <a className={cls} href={"/" + to} onClick={(e) => { e.preventDefault(); go(to); }}>{label}</a>;
 
   return (
     <div className="lp">
-      <style>{css}</style>
+      <style>{css + PAGES_CSS}</style>
       <div className="hero">
         <div className="wrap">
           <header>
             <div className="nav">
               <button className="logo" onClick={() => go("")} style={{ background: "none", border: 0, padding: 0, cursor: "pointer", color: "inherit", font: "inherit" }}><i>Spay</i>Spay</button>
               <nav className="links">
-                <a href="#funkce">Funkce</a>
-                <a href="#poradna">Poradna</a>
-                <a href="#dotazy">Časté dotazy</a>
-                <a href="#ceny">Ceník</a>
+                {L("funkce", "Funkce")}
+                {L("kalkulacka", "Kalkulačka")}
+                {L("poradna", "Poradna")}
+                {L("cenik", "Ceník")}
+                {L("o-nas", "O nás")}
               </nav>
               <div className="right">
                 <button className="btn p top" onClick={onSignUp}>Založit účet zdarma</button>
@@ -447,7 +453,7 @@ export default function Landing({ onLogin, onSignUp }) {
             </div>
           </header>
 
-          {!article && !legal && (<div className="hgrid">
+          {!article && !legal && !page && (<div className="hgrid">
             <div>
               <h1>Směny,<br />výplata a limity. <span>Konečně v klidu.</span></h1>
               <p className="lead">Zapiš směnu za pár vteřin a hned víš, kolik ti přijde.<br />Spay hlídá limity DPP i DPČ, dýška i bonusy.</p>
@@ -467,7 +473,7 @@ export default function Landing({ onLogin, onSignUp }) {
         </div>
       </div>
 
-      {article ? <ArticleView a={article} go={go} onSignUp={onSignUp} /> : legal ? <LegalView kind={legal} go={go} openCookies={() => setCookieOpen(true)} /> : (<>
+      {article ? <ArticleView a={article} go={go} onSignUp={onSignUp} /> : page ? <SubPage page={page} go={go} onSignUp={onSignUp} /> : legal ? <LegalView kind={legal} go={go} openCookies={() => setCookieOpen(true)} /> : (<>
 
       <section id="funkce">
         <div className="wrap">
@@ -480,6 +486,7 @@ export default function Landing({ onLogin, onSignUp }) {
             <div className="f"><div className="n"><BriefcaseBusiness size={34} strokeWidth={1.8} /></div><h3>Práce</h3><p>Víc brigád najednou a hlídání limitů DPP/DPČ.</p></div>
             <div className="f"><div className="n"><FileSpreadsheet size={34} strokeWidth={1.8} /></div><h3>Data</h3><p>Export do PDF a Excelu, import z Google Sheets.</p></div>
           </div>
+          {L("funkce", "Všechny funkce →", "more")}
         </div>
       </section>
 
@@ -517,34 +524,8 @@ export default function Landing({ onLogin, onSignUp }) {
             <div className="eb">Ceník</div>
             <h2>Ceny a předplatné.</h2>
             <p className="sub">Studenti zdarma, ostatní si vyberou měsíční nebo roční placení.</p>
-            <div className="plans">
-              <div className="plan main">
-                <small>Studenti</small>
-                <p className="amt">0 Kč</p>
-                <p className="per">měsíčně · po ověření statusu studenta</p>
-                <hr />
-                <ul><li>Neomezený počet směn</li><li>Automatický výpočet výdělku</li><li>DPP i DPČ</li><li>Export do PDF a Excelu</li></ul>
-                <button className="btn" onClick={onSignUp}>Začít zdarma</button>
-              </div>
-              <div className="plan">
-                <small>Spay Plus · měsíčně</small>
-                <p className="amt">99 Kč</p>
-                <p className="per">za měsíc · kdykoliv zrušíš</p>
-                <hr />
-                <ul><li>Vše ze základu</li><li>Notifikace a připomínky směn</li><li>Widget na plochu</li><li>Pro nestudenty</li></ul>
-                <button className="btn o" onClick={onSignUp}>Brzy · zatím zdarma</button>
-              </div>
-              <div className="plan">
-                <span className="badge">VÝHODNĚJŠÍ</span>
-                <small>Spay Plus · ročně</small>
-                <p className="amt">990 Kč</p>
-                <p className="per">za rok · 2 měsíce zdarma</p>
-                <hr />
-                <ul><li>Vše ze Spay Plus</li><li>Vychází na 82,50 Kč měsíčně</li><li>Ušetříš 198 Kč ročně</li><li>Pro nestudenty</li></ul>
-                <button className="btn o" onClick={onSignUp}>Brzy · zatím zdarma</button>
-              </div>
-            </div>
-            <div className="strip">Prvních 250 uživatelů má Spay Plus navždy zdarma – odměna za důvěru.</div>
+            <PricingPlans onSignUp={onSignUp} />
+            {L("cenik", "Porovnání a dotazy k ceně →", "more")}
           </div>
         </div>
       </section>
@@ -560,10 +541,12 @@ export default function Landing({ onLogin, onSignUp }) {
             <div>
               <h5>Spay</h5>
               <ul>
-                <li><a href="#funkce">Funkce</a></li>
-                <li><a href="#poradna">Poradna</a></li>
-                <li><a href="#dotazy">Časté dotazy</a></li>
-                <li><a href="#ceny">Ceník</a></li>
+                <li>{L("funkce", "Funkce")}</li>
+                <li>{L("kalkulacka", "Kalkulačka DPP/DPČ")}</li>
+                <li>{L("poradna", "Poradna")}</li>
+                <li>{L("cenik", "Ceník")}</li>
+                <li>{L("o-nas", "O nás")}</li>
+                <li>{L("kontakt", "Kontakt")}</li>
               </ul>
             </div>
             <div>
