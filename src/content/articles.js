@@ -30,9 +30,9 @@ export const ARTICLES = [
     body: [
       ["p", "Když nastupuješ na brigádu, zaměstnavatel ti většinou nabídne jednu ze dvou dohod: dohodu o provedení práce (DPP), nebo dohodu o pracovní činnosti (DPČ). Na první pohled vypadají stejně, v praxi se ale liší."],
       ["h", "Dohoda o provedení práce (DPP)"],
-      ["p", "U jednoho zaměstnavatele na ni můžeš odpracovat nejvýše 300 hodin za kalendářní rok. Hodí se na kratší nebo nárazové brigády. Odvody na pojištění se platí až od vyšší měsíční hranice, takže při menších výdělcích dostaneš víc peněz na ruku."],
+      ["p", "U jednoho zaměstnavatele na ni můžeš odpracovat nejvýše 300 hodin za kalendářní rok (všechny DPP u stejné firmy se sčítají). Hodí se na kratší nebo nárazové brigády. Odvody na pojištění se platí až od vyšší měsíční hranice, takže při menších výdělcích dostaneš víc peněz na ruku."],
       ["h", "Dohoda o pracovní činnosti (DPČ)"],
-      ["p", "Na DPČ můžeš pracovat celý rok, ale v průměru nejvýše polovinu běžné týdenní pracovní doby. Hranice pro odvody je výrazně nižší – v roce 2026 se pojistné platilo už od 4 500 Kč měsíčně. Na druhou stranu jsi pak nemocensky a důchodově pojištěný/á."],
+      ["p", "Na DPČ můžeš pracovat celý rok, ale v průměru nejvýše polovinu běžné týdenní pracovní doby. Hranice pro odvody je výrazně nižší – v roce 2026 se pojistné platilo už od 4 500 Kč měsíčně, od ledna 2027 od 5 000 Kč. Na druhou stranu jsi pak nemocensky a důchodově pojištěný/á."],
       ["h", "Co si vybrat?"],
       ["p", "Pokud chodíš na brigádu jen občas a nechceš řešit odvody, bývá výhodnější DPP. Na dlouhodobou práci s více hodinami se spíš hodí DPČ. Rozhodnutí je ale vždy na dohodě se zaměstnavatelem."],
       ["tip", "Ve Spay si u každého zaměstnavatele nastavíš typ smlouvy (DPP nebo DPČ) a appka ti podle toho hlídá limity."],

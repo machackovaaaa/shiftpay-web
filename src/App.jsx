@@ -60,6 +60,15 @@ function shiftTitle(shift, shiftType) {
 }
 
 
+// Hranice pro odvody pojistného (zákon č. 187/2006 Sb.): DPP 25 % a DPČ 10 % průměrné mzdy, zaokrouhleno dolů na 500 Kč.
+const ODVODY_HRANICE = { 2025: { DPP: 11500, DPC: 4500 }, 2026: { DPP: 12000, DPC: 4500 }, 2027: { DPP: 12500, DPC: 5000 } };
+function odvodyHranice(year, type) {
+  const y = ODVODY_HRANICE[year] ? year : year < 2025 ? 2025 : 2027;
+  return ODVODY_HRANICE[y][type === "DPC" ? "DPC" : "DPP"];
+}
+const DPP_MAX_HODIN_ROCNE = 300; // zákoník práce § 75
+const DPC_MAX_HODIN_TYDNE = 20; // polovina stanovené týdenní pracovní doby (§ 76), průměr za max. 52 týdnů
+
 function consumptionDeduction(shift, employer) {
   const amount = Number(shift?.consumption_amount) || 0;
   const discount = Math.min(100, Math.max(0, Number(employer?.employee_discount_pct) || 0));
@@ -1216,16 +1225,41 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
     .sort((a, b) => a.shift_date.localeCompare(b.shift_date))
     .slice(0, 3);
 
+  const limitYear = monthDate.getFullYear();
+  const monthEnd = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
+  const monthEndKey = `${monthEnd.getFullYear()}-${String(monthEnd.getMonth() + 1).padStart(2, "0")}-${String(monthEnd.getDate()).padStart(2, "0")}`;
+  const workedAll = shifts.filter((s) => (s.status || "worked") === "worked" && !isLiveShift(s));
+  const shiftHours = (s) => {
+    const st = shiftTypes.find((t) => t.id === s.shift_type_id);
+    return st ? hoursForShift(s, resolvedShiftType(s, st)) : 0;
+  };
+  const shiftWage = (s, e) => {
+    const st = shiftTypes.find((t) => t.id === s.shift_type_id);
+    return (st ? payForShift(s, e, resolvedShiftType(s, st)) : 0) + (Number(s.bonus) || 0);
+  };
   const dppLimits = employers
-    .filter((e) => (e.type || "DPP") === "DPP" && Number(e.monthly_limit) > 0)
+    .filter((e) => (e.type || "DPP") === "DPP")
     .map((e) => {
-      const used = workedShifts
-        .filter((s) => s.employer_id === e.id)
-        .reduce((sum, s) => {
-          const st = shiftTypes.find((t) => t.id === s.shift_type_id);
-          return st ? sum + payForShift(s, e, resolvedShiftType(s, st)) : sum;
-        }, 0);
-      return { id: e.id, name: e.name || "Brigáda", limit: Number(e.monthly_limit), used };
+      const used = workedShifts.filter((s) => s.employer_id === e.id).reduce((sum, s) => sum + shiftWage(s, e), 0);
+      const legal = odvodyHranice(limitYear, "DPP") - 1;
+      const custom = Number(e.monthly_limit) || 0;
+      const limit = custom > 0 && custom < legal ? custom : legal;
+      const yearHours = workedAll
+        .filter((s) => s.employer_id === e.id && s.shift_date.startsWith(String(limitYear)) && s.shift_date <= monthEndKey)
+        .reduce((sum, s) => sum + shiftHours(s), 0);
+      return { id: e.id, kind: "DPP", name: e.name || "Brigáda", limit, used, yearHours };
+    });
+  const dpcLimits = employers
+    .filter((e) => e.type === "DPC")
+    .map((e) => {
+      const used = workedShifts.filter((s) => s.employer_id === e.id).reduce((sum, s) => sum + shiftWage(s, e), 0);
+      const from = new Date(monthEnd); from.setDate(from.getDate() - 7 * 52 + 1);
+      const fromKey = from.toISOString().slice(0, 10);
+      const items = workedAll.filter((s) => s.employer_id === e.id && s.shift_date >= fromKey && s.shift_date <= monthEndKey);
+      const first = items.reduce((m, s) => (s.shift_date < m ? s.shift_date : m), monthEndKey);
+      const weeks = Math.max(1, Math.min(52, Math.ceil((monthEnd - new Date(`${first}T00:00:00`)) / (7 * 86400000))));
+      const avgWeek = items.reduce((sum, s) => sum + shiftHours(s), 0) / weeks;
+      return { id: e.id, kind: "DPC", name: e.name || "Brigáda", used, threshold: odvodyHranice(limitYear, "DPC"), avgWeek };
     });
 
   const tile = (label, value, bg, color = C.ink) => (
@@ -1322,25 +1356,53 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         </div>
       </div>
 
-      {dppLimits.length > 0 && (
+      {(dppLimits.length > 0 || dpcLimits.length > 0) && (
         <div className="spay-overview-limit" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
-          <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Limit DPP</p>
+          <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Limity podle zákona</p>
           {dppLimits.map((l) => {
             const pct = Math.min(100, Math.round((l.used / l.limit) * 100));
             const over = l.used > l.limit;
             const near = !over && pct >= 85;
             const color = over ? C.red : near ? C.orange : C.blue;
+            const hPct = Math.min(100, Math.round((l.yearHours / DPP_MAX_HODIN_ROCNE) * 100));
+            const hOver = l.yearHours > DPP_MAX_HODIN_ROCNE;
             return (
-              <div key={l.id} style={{ marginTop: 12 }}>
+              <div key={l.id} style={{ marginTop: 14 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: C.ink, fontWeight: 600 }}>
-                  <span>{l.name}</span>
+                  <span>{l.name} · DPP</span>
                   <span style={{ color: C.sub, fontWeight: 500 }}>{fmtK(l.used)} / {fmtK(l.limit)} Kč</span>
                 </div>
                 <div style={{ height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 6 }}>
                   <div style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: color }} />
                 </div>
                 <p style={{ fontSize: 12, color: over ? C.red : C.sub, margin: "6px 0 0" }}>
-                  {over ? `Limit překročen o ${fmtK(l.used - l.limit)} Kč` : `Zbývá ${fmtK(l.limit - l.used)} Kč${near ? " – blížíš se k limitu" : " · v pořádku ✓"}`}
+                  {over ? `Nad limitem o ${fmtK(l.used - l.limit)} Kč – z celé odměny se platí odvody` : `Do odvodů zbývá ${fmtK(l.limit - l.used)} Kč${near ? " – blížíš se k limitu" : " · v pořádku ✓"}`}
+                </p>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: hOver ? C.red : C.sub, marginTop: 8 }}>
+                  <span>Hodiny za rok {limitYear}</span>
+                  <span>{String(Math.round(l.yearHours * 10) / 10).replace(".", ",")} / {DPP_MAX_HODIN_ROCNE} h</span>
+                </div>
+                <div style={{ height: 5, borderRadius: 4, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 4 }}>
+                  <div style={{ width: `${Math.max(hPct, 2)}%`, height: "100%", borderRadius: 4, background: hOver ? C.red : hPct >= 85 ? C.orange : C.navy }} />
+                </div>
+              </div>
+            );
+          })}
+          {dpcLimits.map((l) => {
+            const pct = Math.min(100, Math.round((l.avgWeek / DPC_MAX_HODIN_TYDNE) * 100));
+            const over = l.avgWeek > DPC_MAX_HODIN_TYDNE;
+            return (
+              <div key={l.id} style={{ marginTop: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: C.ink, fontWeight: 600 }}>
+                  <span>{l.name} · DPČ</span>
+                  <span style={{ color: C.sub, fontWeight: 500 }}>Ø {String(Math.round(l.avgWeek * 10) / 10).replace(".", ",")} / {DPC_MAX_HODIN_TYDNE} h týdně</span>
+                </div>
+                <div style={{ height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 6 }}>
+                  <div style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: over ? C.red : pct >= 85 ? C.orange : C.blue }} />
+                </div>
+                <p style={{ fontSize: 12, color: over ? C.red : C.sub, margin: "6px 0 0" }}>
+                  {over ? "Průměr za posledních 52 týdnů je nad polovinou úvazku" : "Průměr za posledních 52 týdnů · v pořádku ✓"}
+                  {" · "}{l.used >= l.threshold ? `odvody se platí (od ${fmtK(l.threshold)} Kč)` : `bez odvodů (do ${fmtK(l.threshold - 1)} Kč)`}
                 </p>
               </div>
             );
