@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://spay-cz.vercel.app/sitemap.xml

@@ -272,11 +272,11 @@ function LegalView({ kind, go, openCookies }) {
       {terms ? (
         <>
           <h1>Podmínky používání</h1>
-          <p>{nb("Spay je školní projekt týmu studentů. Aplikace slouží k osobní evidenci směn a orientačnímu výpočtu výdělku.")}</p>
+          <p>{nb("Spay je školní projekt Nikol a Karolíny. Aplikace slouží k osobní evidenci směn a orientačnímu výpočtu výdělku. Kontakt: info@spay.cz.")}</p>
           <h2>Co Spay je a není</h2>
           <p>{nb("Výpočty v aplikaci jsou orientační. Spay není mzdová účetní ani daňový poradce a nenese odpovědnost za rozdíly oproti skutečné výplatě. Za správnost zadaných údajů odpovídá uživatel.")}</p>
           <h2>Účet</h2>
-          <p>{nb("Účet si zakládáš zdarma pomocí e-mailu a hesla. Své přihlašovací údaje nikomu neposílej. Účet můžeš kdykoli zrušit – stačí nám napsat.")}</p>
+          <p>{nb("Účet si zakládáš zdarma pomocí e-mailu a hesla. Své přihlašovací údaje nikomu neposílej. Účet můžeš kdykoli smazat sám v aplikaci v Profilu (Smazat účet) – spolu s ním smažeme i všechna tvoje data.")}</p>
           <h2>Spay Plus</h2>
           <p>{nb("Placená verze Spay Plus je zatím ve fázi návrhu a v aplikaci se neplatí. Prvních 250 uživatelů ji bude mít navždy zdarma.")}</p>
         </>
@@ -289,8 +289,21 @@ function LegalView({ kind, go, openCookies }) {
             <li>{nb("e-mail a jméno, které zadáš při registraci,")}</li>
             <li>{nb("tvoje směny, zaměstnavatele a nastavení (např. avatar, tmavý režim).")}</li>
           </ul>
-          <h2>Kde jsou uložené</h2>
-          <p>{nb("Data jsou uložená v databázi Supabase. Každý uživatel vidí jen svoje vlastní záznamy. Údaje nikomu neprodáváme ani nepředáváme pro reklamu.")}</p>
+          <h2>Kdo data spravuje</h2>
+          <p>{nb("Správcem údajů jsou autorky školního projektu Spay, Nikol a Karolína. Napsat nám můžeš na info@spay.cz.")}</p>
+          <h2>Proč je zpracováváme</h2>
+          <p>{nb("Údaje potřebujeme jen k tomu, aby aplikace fungovala: aby ses mohl/a přihlásit, ukládat směny a vidět výpočty. Údaje nikomu neprodáváme ani nepředáváme pro reklamu.")}</p>
+          <h2>Kdo nám s tím pomáhá</h2>
+          <ul>
+            <li>{nb("Supabase – databáze a přihlašování (každý uživatel vidí jen svoje vlastní záznamy),")}</li>
+            <li>{nb("Vercel – provoz webu a aplikace,")}</li>
+            <li>{nb("Brevo – odesílání e-mailů (potvrzení registrace, obnova hesla).")}</li>
+          </ul>
+          <p>{nb("Některé z těchto služeb mohou data zpracovávat i mimo EU, vždy podle svých smluvních záruk pro ochranu osobních údajů.")}</p>
+          <h2>Jak dlouho je uchováváme</h2>
+          <p>{nb("Dokud máš účet. Když ho smažeš, smažeme i všechny tvoje směny, zaměstnavatele a nastavení.")}</p>
+          <h2>Tvoje práva</h2>
+          <p>{nb("Své údaje můžeš kdykoli upravit v Profilu, směny si vyexportovat do PDF nebo Excelu a účet smazat přímo v aplikaci. S čímkoli dalším nám napiš na info@spay.cz.")}</p>
           <h2>Cookies a úložiště prohlížeče</h2>
           <p>{nb("Používáme jen nezbytné cookies a úložiště prohlížeče pro přihlášení a tvoje nastavení. Analytické cookies zatím nepoužíváme. Svoji volbu můžeš kdykoli změnit.")}</p>
           <p><button className="btn o" onClick={openCookies}>Nastavení cookies</button></p>
@@ -484,7 +497,7 @@ export default function Landing({ onLogin, onSignUp }) {
                 <p className="per">za měsíc · kdykoliv zrušíš</p>
                 <hr />
                 <ul><li>Vše ze základu</li><li>Notifikace a připomínky směn</li><li>Widget na plochu</li><li>Pro nestudenty</li></ul>
-                <button className="btn o" onClick={onSignUp}>Vybrat měsíční</button>
+                <button className="btn o" onClick={onSignUp}>Brzy · zatím zdarma</button>
               </div>
               <div className="plan">
                 <span className="badge">VÝHODNĚJŠÍ</span>
@@ -493,7 +506,7 @@ export default function Landing({ onLogin, onSignUp }) {
                 <p className="per">za rok · 2 měsíce zdarma</p>
                 <hr />
                 <ul><li>Vše ze Spay Plus</li><li>Vychází na 82,50 Kč měsíčně</li><li>Ušetříš 198 Kč ročně</li><li>Pro nestudenty</li></ul>
-                <button className="btn o" onClick={onSignUp}>Vybrat roční</button>
+                <button className="btn o" onClick={onSignUp}>Brzy · zatím zdarma</button>
               </div>
             </div>
             <div className="strip">Prvních 250 uživatelů má Spay Plus navždy zdarma – odměna za důvěru.</div>

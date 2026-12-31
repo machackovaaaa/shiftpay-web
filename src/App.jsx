@@ -3116,6 +3116,16 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   const [nameError, setNameError] = useState("");
   const currentAvatar = session?.user?.user_metadata?.avatar || defaultAvatar();
   const [pickingAvatar, setPickingAvatar] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deleteAccount = async () => {
+    setDeleting(true); setDeleteError("");
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error) { setDeleting(false); setDeleteError("Účet se nepodařilo smazat. Zkus to prosím znovu."); return; }
+    try { localStorage.removeItem("spay-live-shift"); } catch {}
+    await supabase.auth.signOut();
+  };
   const [avatarGroup, setAvatarGroup] = useState(currentAvatar.startsWith("h_") ? "holka" : "kluk");
   const [avatarSaving, setAvatarSaving] = useState("");
 
@@ -3469,7 +3479,29 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
           <LogOut size={17} color={C.red} />
           <span style={{ fontSize: 15, color: C.red }}>Odhlásit se</span>
         </button>
+        <button onClick={() => setConfirmDelete(true)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "none", border: "none", borderTop: `0.5px solid ${C.line}`, cursor: "pointer", textAlign: "left" }}>
+          <Trash2 size={17} color={C.sub} />
+          <span style={{ fontSize: 15, color: C.sub }}>Smazat účet</span>
+        </button>
       </GroupedList>
+      {confirmDelete && (
+        <div style={{ margin: "12px 16px 0", background: "var(--sp-red-soft)", borderRadius: 18, padding: 16 }}>
+          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+            <div style={{ width: 64, height: 72, borderRadius: 14, background: "#E9F2FD", overflow: "hidden", flexShrink: 0 }}>
+              <img src={`/maskot/${MASCOT_PREFIX}smutny.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+            </div>
+            <div>
+              <p style={{ fontSize: 15, fontWeight: 800, color: C.ink, margin: 0 }}>Opravdu odcházíš?</p>
+              <p style={{ fontSize: 13, color: C.sub, margin: "4px 0 0", lineHeight: 1.45 }}>Smažeme tvůj účet, všechny směny, zaměstnavatele i typy směn. Vrátit to nejde.</p>
+            </div>
+          </div>
+          {deleteError && <p style={{ fontSize: 13, color: C.red, margin: "10px 0 0" }}>{deleteError}</p>}
+          <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
+            <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, border: "none", background: C.card, color: C.ink, borderRadius: 12, padding: "11px 0", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>Zůstanu</button>
+            <button onClick={deleteAccount} disabled={deleting} style={{ flex: 1, border: "none", background: C.red, color: "#fff", borderRadius: 12, padding: "11px 0", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer", opacity: deleting ? 0.6 : 1 }}>{deleting ? "Mažu…" : "Smazat vše"}</button>
+          </div>
+        </div>
+      )}
       </div>
       </div>
     </div>
