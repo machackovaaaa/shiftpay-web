@@ -169,11 +169,11 @@ function AvatarButton({ id, onClick }) {
     </button>
   );
 }
-function MascotCard({ pose, title, text, children, tone = "soft" }) {
+function MascotCard({ pose, title, text, children, tone = "soft", className = "" }) {
   const blue = tone === "blue";
   return (
-    <div style={{ margin: "14px 16px 0", background: blue ? C.blue : C.card, color: blue ? "#fff" : C.ink, borderRadius: 22, padding: 14, display: "flex", alignItems: "center", gap: 14, boxShadow: blue ? "0 12px 28px rgba(10,111,230,0.22)" : "0 4px 18px rgba(11,42,91,0.05)" }}>
-      <div style={{ width: 92, height: 104, borderRadius: 18, background: "#E9F2FD", overflow: "hidden", flexShrink: 0 }}>
+    <div className={`spay-mascot-card ${className}`} style={{ margin: "14px 16px 0", background: blue ? C.blue : C.card, color: blue ? "#fff" : C.ink, borderRadius: 22, padding: 14, display: "flex", alignItems: "center", gap: 14, boxShadow: blue ? "0 12px 28px rgba(10,111,230,0.22)" : "0 4px 18px rgba(11,42,91,0.05)" }}>
+      <div className="spay-mascot-img" style={{ width: 92, height: 104, borderRadius: 18, background: "#E9F2FD", overflow: "hidden", flexShrink: 0 }}>
         <img decoding="async" src={`/maskot/${MASCOT_PREFIX}${pose}.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -1194,6 +1194,12 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
     ? ((workedTotals.hours - lastYearTotals.hours) / lastYearTotals.hours) * 100
     : null;
 
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const nextShifts = shifts
+    .filter((s) => s.status === "planned" && s.shift_date >= todayStr && !isLiveShift(s))
+    .sort((a, b) => (a.shift_date + (a.start_time || "")).localeCompare(b.shift_date + (b.start_time || "")))
+    .slice(0, 4);
+
   const upcoming = [...plannedShifts]
     .sort((a, b) => a.shift_date.localeCompare(b.shift_date))
     .slice(0, 3);
@@ -1275,12 +1281,18 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         </div>
       </div>
 
-      {workedShifts.length === 0 && plannedShifts.length === 0 && (
-        <div className="spay-overview-empty"><MascotCard pose="nevi" title="Tenhle měsíc je zatím prázdný" text={"Přidej první směnu přes modré + dole a hned uvidíš, kolik vyděláš."} /></div>
-      )}
-      {workedShifts.length > 0 && plannedShifts.length === 0 && monthKey === currentMonthKey && (
-        <div className="spay-overview-empty"><MascotCard pose="skace" title="Paráda, makáš!" text={`Tento měsíc už máš ${workedShifts.length} ${workedShifts.length === 1 ? "směnu" : workedShifts.length < 5 ? "směny" : "směn"}. Naplánuj si další.`} /></div>
-      )}
+      {(() => {
+        const n = workedShifts.length;
+        const p = plannedShifts.length;
+        const pl = (k, a, b, c) => (k === 1 ? a : k < 5 && k > 0 ? b : c);
+        let m;
+        if (n === 0 && p === 0) m = ["nevi", "Tenhle měsíc je zatím prázdný", "Přidej první směnu přes modré + a hned uvidíš, kolik vyděláš."];
+        else if (p > 0 && n === 0) m = ["palec", "Máš to naplánované!", `Čeká tě ${p} ${pl(p, "směna", "směny", "směn")}. Hodně štěstí!`];
+        else if (p > 0) m = ["palec", "Jen tak dál!", `Máš ${n} ${pl(n, "odpracovanou směnu", "odpracované směny", "odpracovaných směn")} a ${p} ${pl(p, "naplánovanou", "naplánované", "naplánovaných")}.`];
+        else if (monthKey === currentMonthKey) m = ["skace", "Paráda, makáš!", `Tento měsíc už máš ${n} ${pl(n, "směnu", "směny", "směn")}. Naplánuj si další.`];
+        else m = ["skace", "Hezký měsíc!", `Odpracováno ${n} ${pl(n, "směna", "směny", "směn")} za ${fmtK(workedTotals.total)} Kč.`];
+        return <div className="spay-overview-mascot"><MascotCard pose={m[0]} title={m[1]} text={m[2]} /></div>;
+      })()}
 
       <div className="spay-overview-summary" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
         <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: "0 0 12px" }}>Souhrn měsíce</p>
@@ -1509,7 +1521,34 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         </div>
       </div>
 
-
+      <div className="spay-overview-upcoming" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
+        <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Nejbližší směny</p>
+        {nextShifts.length === 0 ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
+            <div style={{ width: 66, height: 76, borderRadius: 14, background: "#E9F2FD", overflow: "hidden", flexShrink: 0 }}>
+              <img decoding="async" src={`/maskot/${MASCOT_PREFIX}sedi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+            </div>
+            <p style={{ fontSize: 13, color: C.sub, margin: 0, lineHeight: 1.45 }}>Zatím nemáš nic naplánováno. Přidej si další směnu a bude tady.</p>
+          </div>
+        ) : nextShifts.map((sh, i) => {
+          const emp = employers.find((e) => e.id === sh.employer_id);
+          const st = shiftTypes.find((t) => t.id === sh.shift_type_id);
+          const eff = st ? resolvedShiftType(sh, st) : null;
+          const d = new Date(`${sh.shift_date}T00:00:00`);
+          const diff = Math.round((d - new Date(`${todayStr}T00:00:00`)) / 86400000);
+          const when = diff === 0 ? "dnes" : diff === 1 ? "zítra" : diff < 5 ? `za ${diff} dny` : `za ${diff} dní`;
+          return (
+            <div key={sh.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 0 0", marginTop: i ? 11 : 8, borderTop: i ? `0.5px solid ${C.line}` : "none" }}>
+              <div style={{ width: 4, alignSelf: "stretch", minHeight: 34, borderRadius: 4, background: emp?.icon_color || C.blue, flexShrink: 0 }} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ fontSize: 13, fontWeight: 700, color: C.ink, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{emp?.name || "Směna"}</p>
+                <p style={{ fontSize: 11, color: C.sub, margin: "3px 0 0" }}>{d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" })}{eff ? ` · ${eff.start_time}–${eff.end_time}` : ""}</p>
+              </div>
+              <span style={{ fontSize: 10, fontWeight: 700, color: C.blue, background: "var(--sp-blue-soft)", borderRadius: 8, padding: "3px 8px", whiteSpace: "nowrap" }}>{when}</span>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -1799,8 +1838,27 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
     );
   };
 
+  const monthStats = (() => {
+    const mk = new Date().toISOString().slice(0, 7);
+    const items = shifts.filter((x) => x.shift_date.startsWith(mk) && (x.status || "worked") === "worked" && !isLiveShift(x));
+    let total = 0, hours = 0;
+    const map = {};
+    items.forEach((x) => {
+      const emp = employers.find((e) => e.id === x.employer_id);
+      const st = shiftTypes.find((t) => t.id === x.shift_type_id);
+      if (!emp || !st) return;
+      const eff = resolvedShiftType(x, st);
+      const v = payForShift(x, emp, eff) + (Number(x.tip) || 0) + (Number(x.bonus) || 0) - consumptionDeduction(x, emp);
+      total += v; hours += hoursForShift(x, eff);
+      if (!map[emp.id]) map[emp.id] = { id: emp.id, name: emp.name, color: emp.icon_color || C.blue, total: 0 };
+      map[emp.id].total += v;
+    });
+    return { count: items.length, total, hours, byEmp: Object.values(map).sort((a, b) => b.total - a.total) };
+  })();
+
   return (
     <div className="spay-shifts-page" style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
+      <div className="spay-shifts-top">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", margin: "12px 20px 0", gap: 12 }}>
         <div>
           <p style={{ fontSize: 34, fontWeight: 700, color: C.ink, margin: 0, letterSpacing: "-0.025em" }}>Směny</p>
@@ -1829,6 +1887,8 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
         </select>
       </div>
 
+      </div>
+      <div className="spay-shifts-side">
       {!shifts.some((x) => isLiveShift(x)) && <MascotCard tone="blue" pose="jde" title="Jdeš do práce?" text={"Spusť stopky, až začneš, a Spay ti směnu zapíše sám."}>
         <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
           <button onClick={onStart} style={{ border: "none", background: "#fff", color: C.blue, borderRadius: 12, padding: "9px 14px", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}><Play size={13} fill={C.blue} color={C.blue} /> Spustit směnu</button>
@@ -1883,6 +1943,23 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
         );
       })()}
 
+
+      {monthStats.count > 0 && (
+        <div className="spay-shifts-month">
+          <MascotCard pose="palec" title={`Tento měsíc ${fmtK(monthStats.total)} Kč`} text={`${monthStats.count} ${monthStats.count === 1 ? "směna" : monthStats.count < 5 ? "směny" : "směn"} · ${String(Math.round(monthStats.hours * 10) / 10).replace(".", ",")} h`}>
+            <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 7 }}>
+              {monthStats.byEmp.map((x) => (
+                <div key={x.id}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: C.ink, fontWeight: 600 }}><span>{x.name}</span><span>{fmtK(x.total)} Kč</span></div>
+                  <div style={{ height: 6, borderRadius: 4, background: "var(--sp-blue-soft)", marginTop: 4, overflow: "hidden" }}><div style={{ width: `${Math.max(4, Math.round((x.total / (monthStats.total || 1)) * 100))}%`, height: "100%", borderRadius: 4, background: x.color }} /></div>
+                </div>
+              ))}
+            </div>
+          </MascotCard>
+        </div>
+      )}
+      </div>
+      <div className="spay-shifts-list">
       {renderSection("Tento týden", thisWeek, sectionSummary(thisWeek))}
       {renderSection("Příští týden", nextWeek, sectionSummary(nextWeek))}
 
@@ -1899,6 +1976,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
       <p style={{ fontSize: 11, color: C.sub, margin: "16px 16px 0", textAlign: "center" }}>
         Pauza se odečítá automaticky podle nastavení směny
       </p>
+      </div>
     </div>
   );
 }
@@ -2814,7 +2892,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
 
   return (
     <div className="spay-calendar-page" style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "18px 18px 0", gap: 10 }}>
+      <div className="spay-cal-head" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", margin: "18px 18px 0", gap: 10 }}>
         <button
           onClick={() => goMonth(-1)}
           style={{ border: "none", background: C.card, width: 34, height: 34, borderRadius: 12, cursor: "pointer", fontSize: 20, color: C.ink, flexShrink: 0 }}
@@ -2839,7 +2917,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
         </div>
       </div>
 
-      <div style={{ margin: "18px 16px 0", background: C.card, borderRadius: 18, padding: "14px 12px 12px" }}>
+      <div className="spay-cal-grid" style={{ margin: "18px 16px 0", background: C.card, borderRadius: 18, padding: "14px 12px 12px" }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 6 }}>
           {["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].map((d) => (
             <div key={d} style={{ textAlign: "center", fontSize: 10, fontWeight: 600, color: C.sub, padding: "4px 0" }}>{d}</div>
@@ -2848,7 +2926,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
           {cells.map((day, index) => {
-            if (!day) return <div key={`empty-${index}`} style={{ aspectRatio: "1 / 1" }} />;
+            if (!day) return <div key={`empty-${index}`} className="spay-cal-cell" style={{ aspectRatio: "1 / 1" }} />;
 
             const dateKey = `${monthKey}-${String(day).padStart(2, "0")}`;
             const dayShifts = shiftsForDate(dateKey);
@@ -2858,6 +2936,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             return (
               <button
                 key={dateKey}
+                className="spay-cal-cell"
                 onClick={() => setSelectedDate(dateKey)}
                 style={{
                   aspectRatio: "1 / 1",
@@ -2875,7 +2954,14 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
                 }}
               >
                 <span style={{ fontSize: 12, fontWeight: isSelected || isToday ? 700 : 500, color: isSelected ? C.blue : C.ink }}>{day}</span>
-                <div style={{ display: "flex", gap: 2, minHeight: 5, justifyContent: "center" }}>
+                <div className="spay-cal-chips">
+                  {dayShifts.slice(0, 2).map((s) => {
+                    const emp = employers.find((e) => e.id === s.employer_id);
+                    return <span key={s.id} style={{ background: emp?.icon_color || C.blue, opacity: s.status === "cancelled" ? 0.4 : 1 }}>{emp?.name || "Směna"}</span>;
+                  })}
+                  {dayShifts.length > 2 && <em>+{dayShifts.length - 2}</em>}
+                </div>
+                <div className="spay-cal-dots" style={{ display: "flex", gap: 2, minHeight: 5, justifyContent: "center" }}>
                   {dayShifts.slice(0, 3).map((s) => {
                     const emp = employers.find((e) => e.id === s.employer_id);
                     return (
@@ -2898,6 +2984,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
         </div>
       </div>
 
+      <div className="spay-cal-actions">
       <div style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, overflow: "hidden", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
         {[
           { label: "Sdílet rozvrh", sub: "Pošli směny jako obrázek", Icon: Share2, onClick: shareSchedule },
@@ -2921,8 +3008,9 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
           {shareInfo}
         </p>
       )}
+      </div>
 
-      <div style={{ margin: "16px 16px 0" }}>
+      <div className="spay-cal-day" style={{ margin: "16px 16px 0" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 8 }}>
           <p style={{ fontSize: 13, fontWeight: 700, color: C.ink, margin: 0 }}>
             {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long" })}
@@ -3136,6 +3224,8 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
     <div className="spay-settings-page" style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
       <p style={{ fontSize: 34, fontWeight: 800, color: C.ink, margin: "12px 20px 16px", letterSpacing: "-0.03em" }}>Profil</p>
 
+      <div className="spay-settings-grid">
+      <div className="spay-settings-a">
       <div style={{ margin: "0 16px", background: C.blue, borderRadius: 24, padding: 18, color: "#fff", boxShadow: "0 12px 28px rgba(10,111,230,0.22)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div style={{ position: "relative" }}>
@@ -3244,6 +3334,9 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
         </button>
       </GroupedList>
 
+      </div>
+      <div className="spay-settings-b">
+      <div className="spay-settings-tip"><MascotCard pose="ukazuje" title="Tip od Spaye" text={"Nastav si u brigády na DPP měsíční limit a Spay tě pohlídá, ať nepřekročíš hranici bez odvodů."} /></div>
       <SectionHeader>Typy směn</SectionHeader>
       <GroupedList>
         {shiftTypes.map((t, i) => {
@@ -3352,6 +3445,8 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
       </GroupedList>
       <button onClick={onAddEmployer} style={{ width: "calc(100% - 32px)", margin: "10px 16px 24px", border: "none", background: C.card, color: C.blue, borderRadius: 12, padding: "13px 0", fontSize: 15, fontWeight: 500, cursor: "pointer" }}>+ Přidat zaměstnavatele</button>
 
+      </div>
+      <div className="spay-settings-c">
       <SectionHeader>Účet</SectionHeader>
       <GroupedList>
         <button onClick={onLogout} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
@@ -3359,7 +3454,58 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
           <span style={{ fontSize: 15, color: C.red }}>Odhlásit se</span>
         </button>
       </GroupedList>
+      </div>
+      </div>
     </div>
+  );
+}
+
+function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live }) {
+  const items = [
+    { id: "overview", label: "Přehled", Icon: Home },
+    { id: "shifts", label: "Směny", Icon: Clock },
+    { id: "calendar", label: "Kalendář", Icon: Calendar },
+    { id: "settings", label: "Profil", Icon: CircleUserRound },
+  ];
+  const buddy = {
+    overview: ["palec", "Jde ti to!", "Každá zapsaná směna = jistota u výplaty."],
+    shifts: ["ukazuje", "Tip", "Klikni na směnu a doplň dýško nebo bonus."],
+    calendar: ["sedi", "Plánuj v klidu", "Rozvrh si můžeš poslat jako obrázek nebo PDF."],
+    settings: ["mava", userName ? `Ahoj, ${userName}!` : "Ahoj!", "Tady si vybereš avatara a nastavíš brigády."],
+  }[active] || ["skace", "Ahoj!", ""];
+  return (
+    <aside className="spay-sidenav">
+      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 6px 18px" }}>
+        <img src="/favicon.svg" alt="" style={{ width: 38, height: 38, borderRadius: 12 }} />
+        <span style={{ fontSize: 22, fontWeight: 800, color: C.ink, letterSpacing: "-0.03em" }}>Spay</span>
+      </div>
+      <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        {items.map(({ id, label, Icon }) => {
+          const on = active === id;
+          return (
+            <button key={id} onClick={() => setActive(id)} style={{ display: "flex", alignItems: "center", gap: 11, padding: "11px 12px", borderRadius: 14, border: "none", cursor: "pointer", fontFamily: FONT, fontSize: 15, fontWeight: on ? 700 : 500, background: on ? "var(--sp-blue-soft)" : "transparent", color: on ? C.blue : C.sub, textAlign: "left" }}>
+              {id === "settings" ? <AvatarImg id={avatar} size={24} ring={on} /> : <Icon size={21} strokeWidth={on ? 2.3 : 1.8} />}
+              {label}
+            </button>
+          );
+        })}
+      </nav>
+      <button onClick={onAdd} style={{ marginTop: 18, border: "none", borderRadius: 15, background: C.blue, color: "#fff", padding: "13px 0", fontSize: 15, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, boxShadow: "0 10px 24px rgba(10,111,230,0.3)" }}><Plus size={18} strokeWidth={2.6} /> Přidat směnu</button>
+      {!live && <button onClick={onStart} style={{ marginTop: 8, border: `1.5px solid ${C.line}`, borderRadius: 15, background: C.card, color: C.blue, padding: "11px 0", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><Play size={14} fill={C.blue} /> Spustit stopky</button>}
+      <div style={{ flex: 1, minHeight: 16 }} />
+      <div className="spay-sidenav-buddy" style={{ background: "var(--sp-blue-soft)", borderRadius: 20, padding: "0 0 14px", overflow: "hidden", textAlign: "center" }}>
+        <img key={buddy[0]} decoding="async" src={`/maskot/${MASCOT_PREFIX}${buddy[0]}.webp`} alt="" style={{ width: "100%", height: 170, objectFit: "cover", objectPosition: "top", display: "block", animation: "spayPop .35s ease-out" }} />
+        <p style={{ fontSize: 15, fontWeight: 800, color: C.ink, margin: "8px 12px 0" }}>{buddy[1]}</p>
+        <p style={{ fontSize: 12, color: C.sub, margin: "4px 14px 0", lineHeight: 1.4 }}>{buddy[2]}</p>
+      </div>
+      <button onClick={() => setActive("settings")} style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 10, padding: "10px", borderRadius: 16, border: "none", background: C.card, cursor: "pointer", fontFamily: FONT, textAlign: "left" }}>
+        <AvatarImg id={avatar} size={38} />
+        <span style={{ minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{userName || "Můj profil"}</span>
+          <span style={{ display: "block", fontSize: 12, color: C.sub }}>Profil a nastavení</span>
+        </span>
+      </button>
+    </aside>
   );
 }
 
@@ -4054,7 +4200,7 @@ export default function App() {
   }
 
   return (
-    <div style={{ ...themeVars, minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: FONT, display: "flex", flexDirection: "column", paddingTop: "calc(env(safe-area-inset-top) + 10px)" }}>
+    <div className="spay-root" style={{ ...themeVars, minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: FONT, display: "flex", flexDirection: "column", paddingTop: "calc(env(safe-area-inset-top) + 10px)" }}>
       <style>{`
         /*
           Compact desktop / tablet:
@@ -4123,84 +4269,109 @@ export default function App() {
           }
         }
 
-        /*
-          Wide desktop:
-          only here do we split the dashboard into two columns.
-        */
+        .spay-sidenav { display: none; }
+        .spay-cal-chips { display: none; }
+        .spay-shifts-month, .spay-settings-tip { display: none; }
+        @keyframes spayPop { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+
         @media (min-width: 1050px) {
+          .spay-root { padding-left: 264px; }
+          .spay-tabbar { display: none !important; }
+          .spay-sidenav {
+            display: flex; flex-direction: column;
+            position: fixed; left: 0; top: 0; bottom: 0; width: 240px;
+            box-sizing: border-box; padding: 26px 16px 18px;
+            background: var(--sp-card); border-right: 1px solid var(--sp-line);
+            overflow-y: auto; z-index: 20;
+          }
+          .spay-live-banner { max-width: 1180px !important; width: calc(100% - 56px) !important; }
+
+          .spay-overview, .spay-shifts-page, .spay-calendar-page, .spay-settings-page {
+            width: calc(100% - 56px) !important;
+            max-width: 1240px !important;
+            margin: 0 auto !important;
+            padding-bottom: 48px !important;
+          }
+
           .spay-overview {
-            width: calc(100% - 96px) !important;
-            max-width: 1180px !important;
             display: grid !important;
-            grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+            grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, 0.95fr);
             grid-template-areas:
-              "header header"
-              "forecast forecast"
-              "summary trends"
-              "limit trends";
-            column-gap: 22px;
-            row-gap: 20px;
+              "header header header"
+              "forecast forecast mascot"
+              "summary trends upcoming"
+              "limit trends upcoming";
+            gap: 20px;
             align-items: start;
           }
+          .spay-overview > * { margin: 0 !important; }
+          .spay-overview-header { grid-area: header; margin-top: 26px !important; }
+          .spay-overview-header > div:first-child > p:first-child { font-size: 44px !important; }
+          .spay-overview-forecast { grid-area: forecast; padding: 26px 30px 24px !important; align-self: stretch; }
+          .spay-overview-mascot { grid-area: mascot; align-self: stretch; display: flex; }
+          .spay-overview-mascot .spay-mascot-card { margin: 0 !important; flex: 1; }
+          .spay-overview-mascot .spay-mascot-img { width: 118px !important; height: 140px !important; }
+          .spay-overview-summary { grid-area: summary; }
+          .spay-overview-summary > div:nth-of-type(1) { grid-template-columns: repeat(2, 1fr) !important; }
+          .spay-overview-limit { grid-area: limit; }
+          .spay-overview-trends { grid-area: trends; }
+          .spay-overview-upcoming { grid-area: upcoming; }
 
-          .spay-overview-header {
-            grid-area: header;
-            margin: 30px 0 0 !important;
+          .spay-shifts-page {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 340px;
+            grid-template-areas: "top side" "list side";
+            column-gap: 24px;
+            align-items: start;
           }
+          .spay-shifts-top { grid-area: top; margin-top: 14px; }
+          .spay-shifts-side { grid-area: side; margin-top: 26px; position: sticky; top: 20px; }
+          .spay-shifts-side > * { margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; box-sizing: border-box; }
+          .spay-shifts-side .spay-mascot-card { margin-left: 0 !important; margin-right: 0 !important; }
+          .spay-shifts-month { display: block; }
+          .spay-shifts-list { grid-area: list; }
 
-          .spay-overview-header > div:first-child > p:first-child {
-            font-size: 46px !important;
-          }
-
-          .spay-overview-forecast {
-            grid-area: forecast;
-            margin: 0 !important;
-            padding: 28px 32px 25px !important;
-          }
-
-          .spay-overview-summary {
-            grid-area: summary;
-            margin: 0 !important;
-          }
-
-          .spay-overview-limit {
-            grid-area: limit;
-            margin: 0 !important;
-          }
-
-          .spay-overview-trends {
-            grid-area: trends;
-            margin: 0 !important;
-          }
-
-          .spay-shifts-page,
           .spay-calendar-page {
-            width: calc(100% - 96px) !important;
-            max-width: 1080px !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+            grid-template-areas: "head head" "grid day" "grid actions";
+            grid-template-rows: auto auto 1fr;
+            column-gap: 24px;
+            align-items: start;
           }
+          .spay-cal-head { grid-area: head; margin: 26px 0 0 !important; }
+          .spay-cal-grid { grid-area: grid; margin: 18px 0 0 !important; padding: 18px 16px 16px !important; }
+          .spay-cal-day { grid-area: day; margin: 18px 0 0 !important; }
+          .spay-cal-day > div:last-child { margin-left: 0 !important; margin-right: 0 !important; }
+          .spay-cal-day .spay-mascot-card { margin: 0 !important; }
+          .spay-cal-actions { grid-area: actions; }
+          .spay-cal-actions > div { margin: 16px 0 0 !important; }
+          .spay-cal-cell { aspect-ratio: auto !important; height: 86px; align-items: stretch !important; justify-content: flex-start !important; gap: 4px; padding: 6px !important; text-align: left; }
+          .spay-cal-cell > span { align-self: flex-start; }
+          .spay-cal-dots { display: none !important; }
+          .spay-cal-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+          .spay-cal-chips span { color: #fff; font-size: 10px; font-weight: 700; border-radius: 6px; padding: 2px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .spay-cal-chips em { font-style: normal; font-size: 10px; color: var(--sp-sub); }
 
-          .spay-settings-page {
-            width: calc(100% - 96px) !important;
-            max-width: 860px !important;
+          .spay-settings-page > p:first-child { margin-left: 0 !important; margin-top: 26px !important; }
+          .spay-settings-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            grid-template-areas: "a b" "c b";
+            column-gap: 24px;
+            align-items: start;
           }
-
-          .spay-live-banner {
-            max-width: 760px !important;
-          }
-        }
-
-        @media (min-width: 1380px) {
-          .spay-overview {
-            max-width: 1260px !important;
-          }
-
-          .spay-shifts-page,
-          .spay-calendar-page {
-            max-width: 1160px !important;
-          }
+          .spay-settings-a { grid-area: a; }
+          .spay-settings-b { grid-area: b; }
+          .spay-settings-c { grid-area: c; }
+          .spay-settings-grid > div > div, .spay-settings-grid > div > button { margin-left: 0 !important; margin-right: 0 !important; width: 100% !important; box-sizing: border-box; }
+          .spay-settings-grid > div > p { margin-left: 4px !important; }
+          .spay-settings-tip { display: block; }
+          .spay-settings-tip .spay-mascot-card { margin: 0 0 4px !important; }
         }
       `}</style>
       <TopBrandBar />
+      <SideNav active={active} setActive={setActive} avatar={avatarId} userName={userName} live={!!liveShift} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} />
       {liveShift && <LiveShiftBanner shift={liveShift} employer={liveEmployer} shiftType={liveShiftType} onStop={stopLiveShift} />}
       <div style={{ flex: 1 }}>
         {loading ? (
