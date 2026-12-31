@@ -4,6 +4,7 @@ import { supabase } from "./lib/supabase";
 import { computeHours, computePay, hoursForShift, payForShift, effectivePauseMin, isLiveShift, liveElapsedLabel, rawDurationLabel, fmtK, typeLabel } from "./lib/calc";
 import Login from "./components/Login";
 import Landing from "./components/Landing";
+import { visitorPrefix } from "./lib/mascot";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import ExcelJS from "exceljs";
@@ -150,9 +151,11 @@ const AVATARS = [
 // Ilustrace v appce se přizpůsobí zvolenému avatarovi (kluk / holka).
 let MASCOT_PREFIX = "";
 const DEFAULT_AVATAR = "skace";
+// Kdo si avatara ještě nevybral, dostane postavu, kterou viděl na webu (kluk/holka).
+const defaultAvatar = () => `${visitorPrefix()}skace`;
 function avatarSrc(id) {
   // Starší volby (např. "mava") mají obrázek pořád k dispozici.
-  return `/avatar/${/^[a-z_]{2,20}$/.test(id || "") ? id : DEFAULT_AVATAR}.jpg`;
+  return `/avatar/${/^[a-z_]{2,20}$/.test(id || "") ? id : DEFAULT_AVATAR}.webp`;
 }
 function AvatarImg({ id, size = 36, ring = false }) {
   return (
@@ -171,7 +174,7 @@ function MascotCard({ pose, title, text, children, tone = "soft" }) {
   return (
     <div style={{ margin: "14px 16px 0", background: blue ? C.blue : C.card, color: blue ? "#fff" : C.ink, borderRadius: 22, padding: 14, display: "flex", alignItems: "center", gap: 14, boxShadow: blue ? "0 12px 28px rgba(10,111,230,0.22)" : "0 4px 18px rgba(11,42,91,0.05)" }}>
       <div style={{ width: 92, height: 104, borderRadius: 18, background: "#E9F2FD", overflow: "hidden", flexShrink: 0 }}>
-        <img src={`/maskot/${MASCOT_PREFIX}${pose}.jpg`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+        <img decoding="async" src={`/maskot/${MASCOT_PREFIX}${pose}.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 16, fontWeight: 800, margin: 0, letterSpacing: "-0.01em" }}>{title}</p>
@@ -455,7 +458,7 @@ function StartShiftSheet({ userId, employers, shiftTypes, onClose, onSaved }) {
     <Sheet title="Spustit směnu" onClose={onClose}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, background: "var(--sp-blue-soft)", borderRadius: 18, padding: 10, marginBottom: 16 }}>
         <div style={{ width: 56, height: 56, borderRadius: 14, overflow: "hidden", background: "#E9F2FD", flexShrink: 0 }}>
-          <img src={`/maskot/${MASCOT_PREFIX}jde.jpg`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+          <img src={`/maskot/${MASCOT_PREFIX}jde.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
         </div>
         <p style={{ fontSize: 14, fontWeight: 600, color: C.ink, margin: 0, lineHeight: 1.4 }}>Hodně štěstí na směně! Až skončíš, stačí kliknout na Ukončit.</p>
       </div>
@@ -500,7 +503,7 @@ function LiveShiftBanner({ shift, employer, shiftType, onStop }) {
     <div className="spay-live-banner" style={{ background: C.blue, color: "#fff", borderRadius: 22, padding: 14, margin: "12px 16px 0", display: "flex", alignItems: "center", gap: 12, maxWidth: 520, marginLeft: "auto", marginRight: "auto", boxShadow: "0 12px 28px rgba(10,111,230,0.28)" }}>
       <style>{`@keyframes spayPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}`}</style>
       <div style={{ width: 52, height: 52, borderRadius: 16, overflow: "hidden", background: "#E9F2FD", flexShrink: 0 }}>
-        <img src={`/maskot/${MASCOT_PREFIX}jde.jpg`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+        <img src={`/maskot/${MASCOT_PREFIX}jde.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 12, margin: "0 0 2px", display: "flex", alignItems: "center", gap: 6, opacity: 0.92, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -2332,9 +2335,9 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
       exportRoot.style.width = "794px";
       exportRoot.style.boxSizing = "border-box";
       exportRoot.style.padding = "54px";
-      exportRoot.style.background = "#F5F6FA";
-      exportRoot.style.color = "#1C1C1E";
-      exportRoot.style.fontFamily = "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif";
+      exportRoot.style.background = "#F4F8FF";
+      exportRoot.style.color = "#0B2A5B";
+      exportRoot.style.fontFamily = "'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
 
       const worked = monthShifts.filter((s) => (s.status || "worked") === "worked");
       const planned = monthShifts.filter((s) => s.status === "planned");
@@ -2357,9 +2360,9 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
       });
 
       const statusStyle = (status) => {
-        if (status === "planned") return { bg: "#EAF3FF", color: "#0A6FE6", label: "Plánovaná" };
-        if (status === "cancelled") return { bg: "#FFE9EC", color: "#E23B50", label: "Zrušená" };
-        return { bg: "#E9F8EE", color: "#20A84A", label: "Odpracovaná" };
+        if (status === "planned") return { bg: "#EAF2FF", color: "#0A6FE6", label: "Plánovaná" };
+        if (status === "cancelled") return { bg: "#FDF0F0", color: "#C93C3C", label: "Zrušená" };
+        return { bg: "#E7F7EE", color: "#1E8E4E", label: "Odpracovaná" };
       };
 
       const rows = monthShifts.map((s) => {
@@ -2388,7 +2391,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             align-items:center;
             gap:16px;
             padding:16px 0;
-            border-bottom:1px solid #E5E5EA;
+            border-bottom:1px solid #DCE6F5;
           ">
             <div style="width:78px;flex-shrink:0;">
               <div style="font-size:14px;font-weight:700;text-transform:capitalize;">${dateLabel}</div>
@@ -2405,10 +2408,10 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
 
             <div style="flex:1;min-width:0;">
               <div style="font-size:17px;font-weight:700;margin-bottom:4px;">${emp.name}</div>
-              <div style="font-size:13px;color:#8E8E93;">
+              <div style="font-size:13px;color:#5A6B86;">
                 ${effectiveType.start_time}–${effectiveType.end_time} · ${typeLabel(emp.type)} · ${Math.round(hours * 10) / 10} h
               </div>
-              ${s.note ? `<div style="font-size:12px;color:#8E8E93;margin-top:4px;">${s.note}</div>` : ""}
+              ${s.note ? `<div style="font-size:12px;color:#5A6B86;margin-top:4px;">${s.note}</div>` : ""}
             </div>
 
             <div style="
@@ -2429,53 +2432,39 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
       }).join("");
 
       exportRoot.innerHTML = `
-        <div style="
-          background:#FFFFFF;
-          border-radius:28px;
-          padding:34px;
-          box-sizing:border-box;
-        ">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:20px;">
+        <div style="background:#FFFFFF;border-radius:28px;padding:34px;box-sizing:border-box;box-shadow:0 4px 18px rgba(11,42,91,0.06);">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:26px;">
+            <div style="width:44px;height:44px;border-radius:13px;background:#0A6FE6;color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;">Spay</div>
+            <div style="font-size:22px;font-weight:800;letter-spacing:-0.5px;">Spay</div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;">
             <div>
-              <div style="
-                display:inline-block;
-                background:#000;
-                color:#fff;
-                border-radius:10px;
-                padding:7px 14px;
-                font-size:18px;
-                font-weight:800;
-                margin-bottom:22px;
-              ">Spay</div>
-              <div style="font-size:34px;font-weight:800;letter-spacing:-1px;">Rozvrh směn</div>
-              <div style="font-size:17px;color:#8E8E93;margin-top:6px;text-transform:capitalize;">${monthLabel}</div>
-            </div>
-
-            <div style="text-align:right;padding-top:10px;">
-              <div style="font-size:12px;color:#8E8E93;">Celkem</div>
-              <div style="font-size:28px;font-weight:800;margin-top:3px;">${fmtK(totalMoney)} Kč</div>
-              <div style="font-size:13px;color:#8E8E93;margin-top:5px;">${Math.round(totalHours * 10) / 10} h</div>
+              <div style="font-size:13px;font-weight:700;letter-spacing:0.12em;color:#0A6FE6;">ROZVRH SMĚN</div>
+              <div style="font-size:36px;font-weight:800;letter-spacing:-1px;margin-top:6px;text-transform:capitalize;">${monthLabel}</div>
             </div>
           </div>
-
-          <div style="
-            display:grid;
-            grid-template-columns:repeat(3,1fr);
-            gap:12px;
-            margin-top:30px;
-            margin-bottom:28px;
-          ">
-            <div style="background:#E9F8EE;border-radius:16px;padding:16px;">
-              <div style="font-size:12px;color:#6D737A;">Odpracované</div>
-              <div style="font-size:22px;font-weight:800;margin-top:6px;">${worked.length}</div>
+          <div style="margin-top:22px;background:#0A6FE6;color:#fff;border-radius:22px;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <div style="font-size:13px;opacity:0.85;">Celkový výdělek</div>
+              <div style="font-size:34px;font-weight:800;letter-spacing:-1px;margin-top:4px;">${fmtK(totalMoney)} Kč</div>
             </div>
-            <div style="background:#EAF3FF;border-radius:16px;padding:16px;">
-              <div style="font-size:12px;color:#6D737A;">Plánované</div>
-              <div style="font-size:22px;font-weight:800;margin-top:6px;">${planned.length}</div>
+            <div style="text-align:right;">
+              <div style="font-size:13px;opacity:0.85;">Odpracováno</div>
+              <div style="font-size:24px;font-weight:800;margin-top:4px;">${String(Math.round(totalHours * 10) / 10).replace(".", ",")} h</div>
             </div>
-            <div style="background:#FFE9EC;border-radius:16px;padding:16px;">
-              <div style="font-size:12px;color:#6D737A;">Zrušené</div>
-              <div style="font-size:22px;font-weight:800;margin-top:6px;">${cancelled.length}</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;margin-bottom:28px;">
+            <div style="background:#F4F8FF;border-radius:16px;padding:16px;">
+              <div style="font-size:12px;color:#5A6B86;">Odpracované</div>
+              <div style="font-size:24px;font-weight:800;margin-top:6px;">${worked.length}</div>
+            </div>
+            <div style="background:#F4F8FF;border-radius:16px;padding:16px;">
+              <div style="font-size:12px;color:#5A6B86;">Plánované</div>
+              <div style="font-size:24px;font-weight:800;margin-top:6px;color:#0A6FE6;">${planned.length}</div>
+            </div>
+            <div style="background:#F4F8FF;border-radius:16px;padding:16px;">
+              <div style="font-size:12px;color:#5A6B86;">Zrušené</div>
+              <div style="font-size:24px;font-weight:800;margin-top:6px;color:#C93C3C;">${cancelled.length}</div>
             </div>
           </div>
 
@@ -2483,14 +2472,14 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
 
           ${monthShifts.length > 0
             ? rows
-            : `<div style="padding:30px 0;color:#8E8E93;font-size:15px;">V tomto měsíci zatím nemáš žádné směny.</div>`
+            : `<div style="padding:30px 0;color:#5A6B86;font-size:15px;">V tomto měsíci zatím nemáš žádné směny.</div>`
           }
 
           <div style="
             margin-top:28px;
             padding-top:16px;
-            border-top:1px solid #E5E5EA;
-            color:#8E8E93;
+            border-top:1px solid #DCE6F5;
+            color:#5A6B86;
             font-size:11px;
             display:flex;
             justify-content:space-between;
@@ -2505,7 +2494,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
 
       const canvas = await html2canvas(exportRoot, {
         scale: 2,
-        backgroundColor: "#F5F6FA",
+        backgroundColor: "#F4F8FF",
         useCORS: true,
       });
 
@@ -2537,6 +2526,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
         heightLeft -= pageHeight - margin * 2;
       }
 
+      pdf.setProperties({ title: `Spay – rozvrh směn (${monthLabel})`, author: "Spay", creator: "Spay" });
       const blob = pdf.output("blob");
       const fileName = `spay-rozvrh-${monthKey}.pdf`;
       return {
@@ -3020,7 +3010,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   const [savingName, setSavingName] = useState(false);
   const [nameMessage, setNameMessage] = useState("");
   const [nameError, setNameError] = useState("");
-  const currentAvatar = session?.user?.user_metadata?.avatar || DEFAULT_AVATAR;
+  const currentAvatar = session?.user?.user_metadata?.avatar || defaultAvatar();
   const [pickingAvatar, setPickingAvatar] = useState(false);
   const [avatarGroup, setAvatarGroup] = useState(currentAvatar.startsWith("h_") ? "holka" : "kluk");
   const [avatarSaving, setAvatarSaving] = useState("");
@@ -3419,7 +3409,7 @@ function SplashScreen({ themeVars }) {
         @keyframes spayBar { 0% { transform: translateX(-100%) } 100% { transform: translateX(250%) } }
       `}</style>
       <div style={{ width: 210, height: 210, borderRadius: "50%", background: "#E9F2FD", overflow: "hidden", boxShadow: "0 0 0 14px rgba(255,255,255,0.12)", animation: "spayBob 1.6s ease-in-out infinite" }}>
-        <img src={`/maskot/${MASCOT_PREFIX}sedi.jpg`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={`/maskot/${MASCOT_PREFIX}sedi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       </div>
       <p style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", margin: "40px 0 0" }}>{lines[i]}</p>
       <p style={{ fontSize: 15, opacity: 0.8, margin: "8px 0 0" }}>Chvilku strpení, hned to bude.</p>
@@ -4004,7 +3994,7 @@ export default function App() {
 
   const userId = session?.user?.id;
   const userName = displayName(session);
-  const avatarId = session?.user?.user_metadata?.avatar || DEFAULT_AVATAR;
+  const avatarId = session?.user?.user_metadata?.avatar || defaultAvatar();
   MASCOT_PREFIX = avatarId.startsWith("h_") ? "h_" : "";
   const { employers, shiftTypes, shifts, loading, refresh } = useShiftPayData(userId);
   const liveShift = shifts.find((s) => isLiveShift(s));

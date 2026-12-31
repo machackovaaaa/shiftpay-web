@@ -126,7 +126,7 @@ export default function Login({ onBack, initialMode = "signIn" }) {
           <button onClick={onBack} style={{ background: "none", border: "none", color: C.sub, fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: "pointer", padding: "4px 4px 10px" }}>← Zpět</button>
         )}
         <div style={{ position: "relative", height: 250, borderRadius: 30, background: "#E9F2FD", overflow: "hidden" }}>
-          <img src={`/maskot/${visitorPrefix()}login_mava.jpg`} alt="Ambasador Spay mává" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top", display: "block" }} />
+          <img src={`/maskot/${visitorPrefix()}login_mava.webp`} alt="Ambasador Spay mává" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top", display: "block" }} />
         </div>
 
         <div style={{ padding: "22px 8px 0" }}>

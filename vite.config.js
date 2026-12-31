@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["icon-192.png", "icon-512.png", "maskot/*.jpg", "avatar/*.jpg", "landing/*.jpg", "clanky/*.jpg"],
+      includeAssets: ["icon-192.png", "icon-512.png", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-maskable-512.png", "maskot/*.webp", "avatar/*.webp", "landing/*.webp", "clanky/*.webp"],
       manifest: {
         name: "Spay",
         short_name: "Spay",
@@ -18,7 +18,8 @@ export default defineConfig({
         start_url: "/",
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "icon-512.png", sizes: "512x512", type: "image/png" },
+          { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
     }),

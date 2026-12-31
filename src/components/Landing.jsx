@@ -85,7 +85,7 @@ const css = `
 .lp .art-big p{color:var(--gr);font-size:15px;line-height:1.5;margin:0}
 .lp .art-list{display:flex;flex-direction:column;gap:12px}
 .lp .art-row{display:flex;gap:14px;align-items:center;background:var(--bg);border-radius:18px;padding:12px;cursor:pointer;border:0;text-align:left;font:inherit;color:inherit;width:100%}
-.lp .art-row img{width:84px;height:84px;border-radius:14px;object-fit:cover;flex-shrink:0}
+.lp .art-row img{width:128px;height:67px;border-radius:12px;object-fit:cover;flex-shrink:0}
 .lp .art-row h4{font-size:16px;line-height:1.3;margin:0 0 4px}
 .lp .meta{font-size:12px;font-weight:700;color:var(--bl);letter-spacing:.04em;text-transform:uppercase}
 .lp .meta span{color:var(--gr);font-weight:600}
@@ -129,7 +129,7 @@ const css = `
 .lp .legal h2{font-size:20px;margin:26px 0 8px}
 .lp .legal p,.lp .legal li{font-size:16px;line-height:1.65;color:#2A3F66}
 @media (max-width:980px){.lp .art-grid{grid-template-columns:1fr}.lp .foot{grid-template-columns:1fr 1fr}}
-@media (max-width:600px){.lp .foot{grid-template-columns:1fr}.lp .article h1{font-size:32px}.lp .art-row img{width:72px;height:72px}}
+@media (max-width:600px){.lp .foot{grid-template-columns:1fr}.lp .article h1{font-size:32px}.lp .art-row img{width:104px;height:55px}}
 .lp .price{background:var(--bg);border-radius:32px;padding:40px}
 .lp .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
 .lp .plan{background:#fff;border-radius:22px;padding:24px;box-shadow:0 4px 18px rgba(11,42,91,.05);position:relative}
@@ -210,11 +210,11 @@ function ArticleView({ a, go, onSignUp }) {
       <div className="meta" style={{ marginTop: 22 }}>{a.tag} <span>· {a.date} · {a.read} čtení</span></div>
       <h1>{nb(a.title)}</h1>
       <p className="perex">{nb(a.perex)}</p>
-      <img className="cover" src={`/clanky/${a.slug}.jpg`} alt="" />
+      <img className="cover" src={`/clanky/${a.slug}.webp`} alt="" />
       {a.body.map(([type, text], i) => {
         if (type === "h") return <h2 key={i}>{nb(text)}</h2>;
         if (type === "tip") return (
-          <div className="tip" key={i}><img src={`/avatar/${a.pose.startsWith("h_") ? "h_skace" : "skace"}.jpg`} alt="" /><p><b>Tip od Spay:</b> {nb(text)}</p></div>
+          <div className="tip" key={i}><img loading="lazy" decoding="async" src={`/avatar/${visitorPrefix()}skace.webp`} alt="" /><p><b>Tip od Spay:</b> {nb(text)}</p></div>
         );
         return <p key={i}>{nb(text)}</p>;
       })}
@@ -273,7 +273,7 @@ function ArticlesSection({ go, all }) {
         <p className="sub">{nb("Praktické články o DPP, DPČ, daních a výplatě. Srozumitelně a bez paragrafů.")}</p>
         <div className="art-grid">
           <button className="art-big" onClick={() => go(`#clanek/${first.slug}`)}>
-            <img src={`/clanky/${first.slug}.jpg`} alt="" />
+            <img loading="lazy" decoding="async" src={`/clanky/${first.slug}.webp`} alt="" />
             <div className="in">
               <div className="meta">{first.tag} <span>· {first.date}</span></div>
               <h3>{nb(first.title)}</h3>
@@ -283,7 +283,7 @@ function ArticlesSection({ go, all }) {
           <div className="art-list">
             {rest.map((a) => (
               <button key={a.slug} className="art-row" onClick={() => go(`#clanek/${a.slug}`)}>
-                <img src={`/clanky/${a.slug}-m.jpg`} alt="" />
+                <img loading="lazy" decoding="async" src={`/clanky/${a.slug}-m.webp`} alt="" />
                 <div><div className="meta">{a.tag} <span>· {a.read}</span></div><h4>{nb(a.title)}</h4></div>
               </button>
             ))}
@@ -357,7 +357,7 @@ export default function Landing({ onLogin, onSignUp }) {
               <div className="trust"><span className="dot" /><span><b>Prvních 250 uživatelů</b> má Spay Plus navždy zdarma</span></div>
             </div>
             <div className="stage">
-              <div className="blob"><img src={`/maskot/${visitorPrefix()}hero_ukazuje.jpg`} alt="Ambasador Spay" /></div>
+              <div className="blob"><img src={`/maskot/${visitorPrefix()}hero_ukazuje.webp`} alt="Ambasador Spay" /></div>
               <div className="card c1"><small>Tento měsíc</small><div className="v">12 480 Kč</div><div className="s">14 směn · 86 h</div></div>
               <div className="card c2"><small>Limit DPP</small><div className="v">zbývá 2 300 Kč</div><div className="bar"><i /></div><div className="s">do limitu bez odvodů</div></div>
               <div className="card c3"><small>Další směna</small><div className="v">Út 14:00</div><span className="pill">Kavárna · 6 h</span></div>
@@ -385,8 +385,8 @@ export default function Landing({ onLogin, onSignUp }) {
       <section id="web" style={{ paddingTop: 0 }}>
         <div className="wrap split">
           <div className="phones">
-            <div className="ph ph1"><img src="/landing/prehled.jpg" alt="Přehled v aplikaci Spay" /></div>
-            <div className="ph ph2"><img src="/landing/trendy.jpg" alt="Trendy v aplikaci Spay" /></div>
+            <div className="ph ph1"><img loading="lazy" decoding="async" src={`/landing/${visitorPrefix()}prehled.webp`} alt="Přehled v aplikaci Spay" /></div>
+            <div className="ph ph2"><img loading="lazy" decoding="async" src={`/landing/${visitorPrefix()}trendy.webp`} alt="Trendy v aplikaci Spay" /></div>
           </div>
           <div>
             <div className="eb">Bez instalace</div>
@@ -476,7 +476,7 @@ export default function Landing({ onLogin, onSignUp }) {
             </div>
             <div className="contact">
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <img src={`/avatar/${visitorPrefix()}skace.jpg`} alt="" />
+                <img loading="lazy" decoding="async" src={`/avatar/${visitorPrefix()}skace.webp`} alt="" />
                 <b style={{ fontSize: 18 }}>Máš dotaz?</b>
               </div>
               <p>Napiš nám a ozveme se co nejdřív.</p>
