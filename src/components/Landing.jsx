@@ -155,6 +155,8 @@ const css = `
 .lp .contact p{margin:10px 0 14px;opacity:.9;font-size:14px;line-height:1.5}
 .lp .contact .mail{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:var(--bl);text-decoration:none;font-size:15px;padding:12px 16px}
 .lp .phones{position:relative;height:600px;background:linear-gradient(160deg,#EAF2FF,#D9E8FF);border-radius:36px;overflow:hidden}
+.lp .phones{display:flex;align-items:center;justify-content:center}
+.lp .phones .tel{width:94%;max-height:92%;object-fit:contain;filter:drop-shadow(0 30px 40px rgba(11,42,91,.22))}
 .lp .ph{position:absolute;width:220px;padding:9px;border-radius:52px;background:#0F1626;box-shadow:inset 0 0 0 1.5px #3A4458,0 0 0 1px rgba(255,255,255,.6),0 30px 60px rgba(11,42,91,.28)}
 .lp .ph:before{content:"";position:absolute;top:19px;left:50%;transform:translateX(-50%);width:74px;height:22px;border-radius:12px;background:#0F1626;z-index:2}
 .lp .ph img{width:100%;display:block;border-radius:43px}
@@ -385,8 +387,7 @@ export default function Landing({ onLogin, onSignUp }) {
       <section id="web" style={{ paddingTop: 0 }}>
         <div className="wrap split">
           <div className="phones">
-            <div className="ph ph1"><img loading="lazy" decoding="async" src={`/landing/${visitorPrefix()}prehled.webp`} alt="Přehled v aplikaci Spay" /></div>
-            <div className="ph ph2"><img loading="lazy" decoding="async" src={`/landing/${visitorPrefix()}trendy.webp`} alt="Trendy v aplikaci Spay" /></div>
+            <img className="tel" loading="lazy" decoding="async" src="/landing/telefony.webp" alt="Aplikace Spay v telefonu: přihlášení, načítání a přehled výplaty" />
           </div>
           <div>
             <div className="eb">Bez instalace</div>
