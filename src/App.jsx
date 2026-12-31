@@ -4060,7 +4060,11 @@ export default function App() {
   });
   const [active, setActive] = useState("overview");
   const [authMode, setAuthMode] = useState(() => (window.matchMedia?.("(display-mode: standalone)")?.matches ? "signIn" : null));
-  const [passwordRecovery, setPasswordRecovery] = useState(() => new URLSearchParams(window.location.search).get("reset-password") === "1");
+  const [passwordRecovery, setPasswordRecovery] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    const h = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    return q.get("reset-password") === "1" || h.get("type") === "recovery" || !!h.get("error_code");
+  });
   const [sheet, setSheet] = useState(null);
   const [selectedShift, setSelectedShift] = useState(null);
   const [selectedShiftType, setSelectedShiftType] = useState(null);
@@ -4170,6 +4174,20 @@ export default function App() {
   };
 
   if (session === undefined) return <SplashScreen themeVars={themeVars} />;
+  if (passwordRecovery && !session) {
+    return (
+      <div style={{ ...themeVars, minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: FONT, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+        <div style={{ width: "100%", maxWidth: 380, textAlign: "center" }}>
+          <div style={{ width: 150, height: 170, borderRadius: 26, background: "#E9F2FD", overflow: "hidden", margin: "0 auto" }}>
+            <img src={`/maskot/${visitorPrefix()}nevi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+          </div>
+          <p style={{ fontSize: 26, fontWeight: 800, margin: "22px 0 8px", letterSpacing: "-0.02em" }}>Odkaz už neplatí</p>
+          <p style={{ fontSize: 15, color: C.sub, lineHeight: 1.5, margin: "0 0 22px" }}>Odkaz pro změnu hesla vypršel nebo už byl použitý. Některé pracovní e-maily odkazy předem otevírají kvůli kontrole bezpečnosti. Pošli si nový a otevři ho hned po doručení.</p>
+          <PrimaryButton onClick={() => { window.history.replaceState({}, document.title, window.location.pathname); setPasswordRecovery(false); setAuthMode("forgot"); }}>Poslat nový odkaz</PrimaryButton>
+        </div>
+      </div>
+    );
+  }
   if (!session) {
     if (!authMode) {
       return <Landing onLogin={() => setAuthMode("signIn")} onSignUp={() => setAuthMode("signUp")} />;
