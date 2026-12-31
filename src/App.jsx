@@ -37,6 +37,11 @@ function shiftStatusMeta(status) {
 }
 
 
+const FALLBACK_EMPLOYER = { id: null, name: "Brigáda", type: "DPP", rate: 0, icon_color: "#0A6FE6" };
+function fallbackShiftType(shift) {
+  return { id: null, name: "Směna", start_time: shift?.custom_start_time || "00:00", end_time: shift?.custom_end_time || "00:00", pause_min: 0, surcharge_pct: 0 };
+}
+
 function resolvedShiftType(shift, shiftType) {
   if (!shiftType) return null;
   if (!shift?.custom_start_time || !shift?.custom_end_time) return shiftType;
@@ -243,15 +248,22 @@ function useShiftPayData(userId) {
   const refresh = useCallback(async () => {
     if (!userId) return;
     setLoading(true);
-    const [emp, st, sh] = await Promise.all([
+    const load = () => Promise.all([
       supabase.from("employers").select("*").order("created_at"),
       supabase.from("shift_types").select("*").order("created_at"),
       supabase.from("shifts").select("*").order("shift_date", { ascending: false }),
     ]);
+    let [emp, st, sh] = await load();
+    // Když některý dotaz selže (výpadek sítě, probouzení databáze), zkusíme to ještě jednou.
+    if (emp.error || st.error || sh.error) {
+      await new Promise((r) => setTimeout(r, 1200));
+      [emp, st, sh] = await load();
+    }
     if (emp.data) setEmployers(emp.data);
     if (sh.data) setShifts(sh.data);
     if (st.data) {
-      if (st.data.length === 0) {
+      // Výchozí typy směn jen pro úplně nového uživatele (žádné směny), ať nevznikají duplicity.
+      if (st.data.length === 0 && !sh.error && (sh.data || []).length === 0) {
         const inserts = DEFAULT_SHIFT_TYPES.map((t) => ({ ...t, user_id: userId }));
         const created = await supabase.from("shift_types").insert(inserts).select();
         setShiftTypes(created.data || []);
@@ -1696,9 +1708,10 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
     let hours = 0;
     let total = 0;
     items.forEach((s) => {
-      const emp = employers.find((e) => e.id === s.employer_id);
-      const st = shiftTypes.find((t) => t.id === s.shift_type_id);
-      if (!emp || !st) return;
+      let emp = employers.find((e) => e.id === s.employer_id);
+      let st = shiftTypes.find((t) => t.id === s.shift_type_id);
+      if (!emp) emp = FALLBACK_EMPLOYER;
+      if (!st) st = fallbackShiftType(s);
       const effectiveType = resolvedShiftType(s, st);
       hours += hoursForShift(s, effectiveType);
       total += payForShift(s, emp, effectiveType) + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp);
@@ -1707,9 +1720,10 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
   };
 
   const renderShift = (s, i, items) => {
-    const emp = employers.find((e) => e.id === s.employer_id);
-    const st = shiftTypes.find((t) => t.id === s.shift_type_id);
-    if (!emp || !st) return null;
+    let emp = employers.find((e) => e.id === s.employer_id);
+    let st = shiftTypes.find((t) => t.id === s.shift_type_id);
+    if (!emp) emp = FALLBACK_EMPLOYER;
+    if (!st) st = fallbackShiftType(s);
 
     const effectiveType = resolvedShiftType(s, st);
     const hours = hoursForShift(s, effectiveType);
@@ -1844,9 +1858,10 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
     let total = 0, hours = 0;
     const map = {};
     items.forEach((x) => {
-      const emp = employers.find((e) => e.id === x.employer_id);
-      const st = shiftTypes.find((t) => t.id === x.shift_type_id);
-      if (!emp || !st) return;
+      let emp = employers.find((e) => e.id === x.employer_id);
+      let st = shiftTypes.find((t) => t.id === x.shift_type_id);
+      if (!emp) emp = FALLBACK_EMPLOYER;
+      if (!st) st = fallbackShiftType(x);
       const eff = resolvedShiftType(x, st);
       const v = payForShift(x, emp, eff) + (Number(x.tip) || 0) + (Number(x.bonus) || 0) - consumptionDeduction(x, emp);
       total += v; hours += hoursForShift(x, eff);
@@ -1896,9 +1911,10 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
       </MascotCard>}
 
       {nextShift && (() => {
-        const emp = employers.find((e) => e.id === nextShift.employer_id);
-        const st = shiftTypes.find((t) => t.id === nextShift.shift_type_id);
-        if (!emp || !st) return null;
+        let emp = employers.find((e) => e.id === nextShift.employer_id);
+        let st = shiftTypes.find((t) => t.id === nextShift.shift_type_id);
+        if (!emp) emp = FALLBACK_EMPLOYER;
+        if (!st) st = fallbackShiftType(nextShift);
         const effectiveType = resolvedShiftType(nextShift, st);
         const hours = hoursForShift(nextShift, effectiveType);
         const pay = payForShift(nextShift, emp, effectiveType);
