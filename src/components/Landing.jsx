@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ARTICLES } from "../content/articles";
+import { FAQ } from "../content/faq";
 import { visitorPrefix } from "../lib/mascot";
 import { CalendarClock, Wallet, BriefcaseBusiness, FileSpreadsheet } from "lucide-react";
 
@@ -322,7 +323,7 @@ function ArticlesSection({ go, all }) {
         <h2>{nb("Provedeme tě světem brigád.")}</h2>
         <p className="sub">{nb("Praktické články o DPP, DPČ, daních a výplatě. Srozumitelně a bez paragrafů.")}</p>
         <div className="art-grid">
-          <button className="art-big" onClick={() => go(`#clanek/${first.slug}`)}>
+          <button className="art-big" onClick={() => go(`clanek/${first.slug}`)}>
             <img loading="lazy" decoding="async" src={`/clanky/${first.slug}.webp`} alt="" />
             <div className="in">
               <div className="meta">{first.tag} <span>· {first.date}</span></div>
@@ -332,7 +333,7 @@ function ArticlesSection({ go, all }) {
           </button>
           <div className="art-list">
             {rest.map((a) => (
-              <button key={a.slug} className="art-row" onClick={() => go(`#clanek/${a.slug}`)}>
+              <button key={a.slug} className="art-row" onClick={() => go(`clanek/${a.slug}`)}>
                 <img loading="lazy" decoding="async" src={`/clanky/${a.slug}-m.webp`} alt="" />
                 <div><div className="meta">{a.tag} <span>· {a.read}</span></div><h4>{nb(a.title)}</h4></div>
               </button>
@@ -344,33 +345,67 @@ function ArticlesSection({ go, all }) {
   );
 }
 
-const FAQ = [
-  ["Je Spay opravdu zdarma?", "Ano. Pro studenty je Spay zdarma. Placená verze Spay Plus s extra funkcemi je zatím v plánu a prvních 250 uživatelů ji bude mít navždy zdarma."],
-  ["Musím si Spay stahovat z App Store nebo Google Play?", "Ne. Spay je webová aplikace. Otevřeš ji v prohlížeči a v menu prohlížeče si ji přidáš na plochu – pak se chová jako běžná appka."],
-  ["Hlídá Spay limity DPP i DPČ?", "Ano. U každého zaměstnavatele nastavíš typ smlouvy a měsíční limit. Na Přehledu pak vidíš, kolik ti do limitu zbývá."],
-  ["Jsou moje data v bezpečí?", "Data jsou uložená v zabezpečené databázi a každý uživatel vidí jen svoje vlastní směny. Nikomu je neprodáváme."],
-  ["Můžu si směny vyexportovat?", "Ano. Rozpis směn si vyexportuješ do PDF a pracovní výkaz do Excelu (.xlsx). Směny si také můžeš naimportovat z Google Sheets."],
-];
+
+
+const SITE = "https://spay-cz.vercel.app";
+function parseRoute() {
+  const p = window.location.pathname.replace(/\/+$/, "");
+  if (p.startsWith("/clanek/")) return "clanek/" + p.slice(8);
+  if (p === "/podminky" || p === "/soukromi") return p.slice(1);
+  return "";
+}
+function scrollToId(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function routeMeta(route) {
+  if (route.startsWith("clanek/")) {
+    const a = ARTICLES.find((x) => `clanek/${x.slug}` === route);
+    if (a) return { title: `${a.title} | Spay`, description: a.perex, url: `${SITE}/clanek/${a.slug}` };
+  }
+  if (route === "podminky") return { title: "Podmínky používání | Spay", description: "Podmínky používání aplikace Spay pro evidenci směn a výplaty.", url: `${SITE}/podminky` };
+  if (route === "soukromi") return { title: "Ochrana osobních údajů | Spay", description: "Jaké údaje Spay ukládá, proč a kdo nám s tím pomáhá.", url: `${SITE}/soukromi` };
+  return { title: "Spay – směny a výplata v klidu", description: "Zapiš směnu za pár vteřin a hned víš, kolik ti přijde. Spay hlídá limity DPP i DPČ, dýška i bonusy.", url: `${SITE}/` };
+}
 
 export default function Landing({ onLogin, onSignUp }) {
-  const [route, setRoute] = useState(() => window.location.hash || "");
+  const [route, setRoute] = useState(() => {
+    // staré odkazy s # (#clanek/…, #podminky) převedeme na skutečné adresy
+    const h = window.location.hash;
+    if (h.startsWith("#clanek/") || h === "#podminky" || h === "#soukromi") history.replaceState(null, "", "/" + h.slice(1));
+    return parseRoute();
+  });
   const [cookieOpen, setCookieOpen] = useState(() => { try { return !localStorage.getItem(COOKIE_KEY); } catch { return true; } });
   useEffect(() => {
-    const onHash = () => setRoute(window.location.hash || "");
+    const onPop = () => setRoute(parseRoute());
+    const onHash = () => {
+      const h = window.location.hash;
+      if (h && parseRoute() !== "") { history.replaceState(null, "", "/" + h); setRoute(""); setTimeout(() => scrollToId(h.slice(1)), 80); }
+      else if (h) scrollToId(h.slice(1));
+    };
+    window.addEventListener("popstate", onPop);
     window.addEventListener("hashchange", onHash);
-    return () => window.removeEventListener("hashchange", onHash);
+    if (window.location.hash && parseRoute() === "") setTimeout(() => scrollToId(window.location.hash.slice(1)), 120);
+    return () => { window.removeEventListener("popstate", onPop); window.removeEventListener("hashchange", onHash); };
   }, []);
-  const go = (hash) => {
-    const page = hash.startsWith("#clanek/") || hash === "#podminky" || hash === "#soukromi";
-    if (hash === "") { history.pushState(null, "", window.location.pathname); setRoute(""); window.scrollTo(0, 0); return; }
-    window.location.hash = hash;
-    if (page) window.scrollTo(0, 0);
+  const go = (target) => {
+    if (target === "") { history.pushState(null, "", "/"); setRoute(""); window.scrollTo(0, 0); return; }
+    if (target.startsWith("#")) {
+      if (route !== "") { history.pushState(null, "", "/" + target); setRoute(""); setTimeout(() => scrollToId(target.slice(1)), 80); }
+      else { history.pushState(null, "", target); scrollToId(target.slice(1)); }
+      return;
+    }
+    history.pushState(null, "", "/" + target);
+    setRoute(target);
+    window.scrollTo(0, 0);
   };
   useEffect(() => {
-    if (route && !route.startsWith("#clanek/") && route !== "#podminky" && route !== "#soukromi") {
-      const el = document.getElementById(route.slice(1));
-      if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "start" }), 30);
-    }
+    const meta = routeMeta(route);
+    document.title = meta.title;
+    const d = document.querySelector('meta[name="description"]');
+    if (d) d.setAttribute("content", meta.description);
+    const c = document.querySelector('link[rel="canonical"]');
+    if (c) c.setAttribute("href", meta.url);
   }, [route]);
   useEffect(() => {
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -388,8 +423,8 @@ export default function Landing({ onLogin, onSignUp }) {
     return () => io.disconnect();
   }, [route]);
 
-  const article = route.startsWith("#clanek/") ? ARTICLES.find((a) => `#clanek/${a.slug}` === route) : null;
-  const legal = route === "#podminky" ? "podminky" : route === "#soukromi" ? "soukromi" : null;
+  const article = route.startsWith("clanek/") ? ARTICLES.find((a) => `clanek/${a.slug}` === route) : null;
+  const legal = route === "podminky" || route === "soukromi" ? route : null;
 
   return (
     <div className="lp">
@@ -534,8 +569,8 @@ export default function Landing({ onLogin, onSignUp }) {
             <div>
               <h5>Informace</h5>
               <ul>
-                <li><button onClick={() => go("#podminky")}>Podmínky používání</button></li>
-                <li><button onClick={() => go("#soukromi")}>Ochrana osobních údajů</button></li>
+                <li><button onClick={() => go("podminky")}>Podmínky používání</button></li>
+                <li><button onClick={() => go("soukromi")}>Ochrana osobních údajů</button></li>
                 <li><button onClick={() => setCookieOpen(true)}>Nastavení cookies</button></li>
               </ul>
             </div>

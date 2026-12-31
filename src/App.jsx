@@ -5,9 +5,6 @@ import { computeHours, computePay, hoursForShift, payForShift, effectivePauseMin
 import Login from "./components/Login";
 import Landing from "./components/Landing";
 import { visitorPrefix } from "./lib/mascot";
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
-import ExcelJS from "exceljs";
 
 const FONT = "'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
 const C = {
@@ -2166,6 +2163,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
 
     try {
       const buffer = await file.arrayBuffer();
+      const { default: ExcelJS } = await import("exceljs");
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(buffer);
 
@@ -2648,6 +2646,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
 
       document.body.appendChild(exportRoot);
 
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
       const canvas = await html2canvas(exportRoot, {
         scale: 2,
         backgroundColor: "#F4F8FF",
@@ -2762,6 +2761,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
         return;
       }
 
+      const { default: ExcelJS } = await import("exceljs");
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Spay";
       workbook.created = new Date();
