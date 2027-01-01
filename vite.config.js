@@ -8,7 +8,7 @@ export default defineConfig({
     VitePWA({
       workbox: { maximumFileSizeToCacheInBytes: 5 * 1024 * 1024 },
       registerType: "autoUpdate",
-      includeAssets: ["icon-192.png", "icon-512.png", "favicon.svg", "favicon-32.png", "apple-touch-icon.png", "icon-maskable-512.png", "maskot/*.webp", "maskot/cut/*.webp", "avatar/*.webp", "landing/*.webp", "clanky/*.webp"],
+      includeAssets: ["icon-192.png", "icon-512.png", "favicon.svg", "favicon-32.png", "favicon.ico", "apple-touch-icon.png", "icon-maskable-512.png", "maskot/*.webp", "maskot/cut/*.webp", "avatar/*.webp", "landing/*.webp", "clanky/*.webp"],
       manifest: {
         name: "Spay",
         short_name: "Spay",
