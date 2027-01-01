@@ -133,7 +133,26 @@ export default function Login({ onBack, initialMode = "signIn" }) {
           <button onClick={onBack} style={{ background: "none", border: "none", color: C.sub, fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: "pointer", padding: "4px 4px 10px" }}>← Zpět</button>
         )}
         <div style={{ position: "relative", height: 250, borderRadius: 30, background: "#E9F2FD", overflow: "hidden" }}>
-          <img src={`/maskot/${visitorPrefix()}login_mava.webp`} alt="Ambasador Spay mává" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center top", display: "block" }} />
+          <style>{`
+            @keyframes spWave { 0% { transform: rotate(0deg) } 14% { transform: rotate(-13deg) } 30% { transform: rotate(7deg) } 46% { transform: rotate(-13deg) } 62% { transform: rotate(7deg) } 80% { transform: rotate(-2deg) } 100% { transform: rotate(0deg) } }
+            @keyframes spTilt { 0% { transform: rotate(0deg) } 22% { transform: rotate(-3deg) } 72% { transform: rotate(-3deg) } 100% { transform: rotate(0deg) } }
+            .sp-hello { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1 / 1; }
+            .sp-hello img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+            .sp-hello .sp-arm { animation: spWave 1.8s cubic-bezier(.45,.05,.35,1) .35s both; will-change: transform; }
+            .sp-hello .sp-head { animation: spTilt 1.8s ease-in-out .35s both; will-change: transform; }
+            @media (prefers-reduced-motion: reduce) { .sp-hello .sp-arm, .sp-hello .sp-head { animation: none; } }
+          `}</style>
+          {(() => {
+            const P = visitorPrefix();
+            const o = P === "h_" ? { elbow: "25.49% 83.62%", neck: "51.52% 49.21%" } : { elbow: "23.44% 81.05%", neck: "48.69% 49.58%" };
+            return (
+              <div className="sp-hello" role="img" aria-label="Ambasador Spay mává">
+                <img src={`/maskot/${P}login_base.webp`} alt="" />
+                <img className="sp-head" src={`/maskot/${P}login_head.webp`} alt="" style={{ transformOrigin: o.neck }} />
+                <img className="sp-arm" src={`/maskot/${P}login_arm.webp`} alt="" style={{ transformOrigin: o.elbow }} />
+              </div>
+            );
+          })()}
         </div>
 
         <div style={{ padding: "22px 8px 0" }}>
