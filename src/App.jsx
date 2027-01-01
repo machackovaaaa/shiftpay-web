@@ -1335,7 +1335,61 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
   );
 }
 
-function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpenSettings, goalSlot }) {
+// Plánované směny, které už skončily – nabídne potvrzení jedním kliknutím (nic nepřepisuje samo)
+function shiftEndDate(s, st) {
+  const eff = st ? resolvedShiftType(s, st) : fallbackShiftType(s);
+  const [sh, sm] = fmtT(eff.start_time).split(":").map(Number);
+  const [eh, em] = fmtT(eff.end_time).split(":").map(Number);
+  const end = new Date(`${s.shift_date}T00:00:00`); end.setHours(eh || 0, em || 0);
+  if ((eh * 60 + em) <= (sh * 60 + sm)) end.setDate(end.getDate() + 1);
+  return end;
+}
+function PendingShiftsCard({ items, employers, shiftTypes, onSetStatus, onEdit }) {
+  const [busy, setBusy] = useState(null);
+  if (!items.length) return null;
+  const shown = items.slice(0, 3);
+  const act = async (ids, status, key) => { setBusy(key); await onSetStatus(ids, status); setBusy(null); };
+  return (
+    <div className="spay-overview-pending" role="region" aria-label="Směny k potvrzení" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: 16, boxShadow: "var(--sp-shadow)", border: "1.5px solid var(--sp-orange-soft)" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div className="spay-mascot-img" style={{ width: 52, height: 60, borderRadius: 14, background: "var(--sp-mascot-bg)", overflow: "hidden", flexShrink: 0 }}>
+          <img src={`/maskot/${MASCOT_PREFIX}nevi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "4px 2px 0", boxSizing: "border-box" }} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: 0 }}>{items.length === 1 ? "Proběhla tahle směna?" : `Proběhly tyhle směny? (${items.length})`}</p>
+          <p style={{ fontSize: 13, color: C.sub, margin: "3px 0 0" }}>Potvrď je a započítají se do výdělku.</p>
+        </div>
+        {items.length > 1 && (
+          <button type="button" disabled={!!busy} onClick={() => act(items.map((x) => x.id), "worked", "all")} style={{ border: "none", background: C.blue, color: "#fff", borderRadius: 12, padding: "9px 12px", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" }}>{busy === "all" ? "Ukládám…" : "Potvrdit vše"}</button>
+        )}
+      </div>
+      <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+        {shown.map((x) => {
+          const emp = employers.find((e) => e.id === x.employer_id);
+          const st = shiftTypes.find((t) => t.id === x.shift_type_id);
+          const eff = st ? resolvedShiftType(x, st) : fallbackShiftType(x);
+          const d = new Date(`${x.shift_date}T00:00:00`);
+          return (
+            <div key={x.id} className="spay-pending-row" style={{ display: "flex", alignItems: "center", gap: 10, background: "var(--sp-muted-card)", borderRadius: 14, padding: "10px 12px", flexWrap: "wrap" }}>
+              <div style={{ width: 4, alignSelf: "stretch", borderRadius: 4, background: emp?.icon_color || C.blue }} />
+              <button type="button" onClick={() => onEdit(x)} style={{ flex: "1 1 140px", minWidth: 0, border: "none", background: "none", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: FONT }}>
+                <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{emp?.name || "Směna"}</span>
+                <span style={{ display: "block", fontSize: 12, color: C.sub }}>{d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" })} · {fmtT(eff.start_time)}–{fmtT(eff.end_time)}</span>
+              </button>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button type="button" disabled={!!busy} onClick={() => act([x.id], "worked", x.id)} style={{ border: "none", background: "var(--sp-green-soft)", color: "var(--sp-pos-text)", borderRadius: 10, padding: "8px 10px", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" }}>{busy === x.id ? "…" : "✓ Odpracováno"}</button>
+                <button type="button" disabled={!!busy} onClick={() => act([x.id], "cancelled", x.id + "c")} style={{ border: "none", background: "transparent", color: C.sub, borderRadius: 10, padding: "8px 8px", fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" }}>{busy === x.id + "c" ? "…" : "Nekonala se"}</button>
+              </div>
+            </div>
+          );
+        })}
+        {items.length > shown.length && <p style={{ fontSize: 12, color: C.sub, margin: "2px 0 0" }}>a další {items.length - shown.length} ve Směnách (štítek „Zkontroluj stav“)</p>}
+      </div>
+    </div>
+  );
+}
+
+function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpenSettings, goalSlot, onSetStatus, onEditShift }) {
   const now = new Date();
   const currentMonthKey = localKey(now).slice(0, 7);
 
@@ -1449,6 +1503,10 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
     : null;
 
   const todayStr = localKey();
+  const nowTs = Date.now();
+  const pendingShifts = shifts
+    .filter((s) => s.status === "planned" && !isLiveShift(s) && s.shift_date <= todayStr && shiftEndDate(s, shiftTypes.find((t) => t.id === s.shift_type_id)).getTime() <= nowTs)
+    .sort((a, b) => a.shift_date.localeCompare(b.shift_date));
   const nextShifts = shifts
     .filter((s) => s.status === "planned" && s.shift_date >= todayStr && !isLiveShift(s))
     .sort((a, b) => (a.shift_date + (a.start_time || "")).localeCompare(b.shift_date + (b.start_time || "")))
@@ -1523,7 +1581,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
   );
 
   return (
-    <div className="spay-overview" style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
+    <div className={`spay-overview${pendingShifts.length && onSetStatus ? " has-pending" : ""}`} style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
       <div className="spay-overview-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, margin: "14px 18px 0" }}>
         <div>
           <p style={{ fontSize: 36, fontWeight: 700, color: C.ink, margin: 0, letterSpacing: "-0.035em", lineHeight: 1.05 }}>Přehled</p>
@@ -1550,6 +1608,8 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
 
         </div>
       </div>
+
+      {onSetStatus && <PendingShiftsCard items={pendingShifts} employers={employers} shiftTypes={shiftTypes} onSetStatus={onSetStatus} onEdit={onEditShift} />}
 
       <div className="spay-overview-forecast" style={{
         margin: "22px 16px 0",
@@ -4773,6 +4833,12 @@ export default function App() {
     notify(value ? "Cíl uložen" : "Cíl zrušen");
     return null;
   };
+  const setShiftsStatus = async (ids, status) => {
+    const { error } = await supabase.from("shifts").update({ status }).in("id", ids);
+    await refresh();
+    if (error) notify("Nepodařilo se uložit, zkus to znovu", "err");
+    else notify(status === "worked" ? (ids.length > 1 ? `Potvrzeno ${ids.length} ${ids.length < 5 ? "směny" : "směn"}` : "Směna započítána") : "Směna označena jako zrušená");
+  };
   const afterShiftSaved = async (kind, count) => { await refresh(); if (kind === "added_many") notify(`Uloženo ${count} ${count === 1 ? "směna" : count < 5 ? "směny" : "směn"}`); else if (SAVED_TEXT[kind]) notify(SAVED_TEXT[kind]); };
   const [selectedShift, setSelectedShift] = useState(null);
   const [selectedShiftType, setSelectedShiftType] = useState(null);
@@ -5104,6 +5170,16 @@ export default function App() {
             gap: 20px;
             align-items: start;
           }
+          .spay-overview.has-pending {
+            grid-template-areas:
+              "header header header"
+              "pending pending pending"
+              "forecast forecast mascot"
+              "summary trends upcoming"
+              "summary trends limit";
+            grid-template-rows: auto auto auto min-content 1fr;
+          }
+          .spay-overview-pending { grid-area: pending; }
           .spay-overview > * { margin: 0 !important; }
           .spay-overview-header { grid-area: header; margin-top: 26px !important; }
           .spay-overview-header > div:first-child > p:first-child { font-size: 44px !important; }
@@ -5185,7 +5261,7 @@ export default function App() {
           <div style={{ position: "fixed", inset: 0, zIndex: 40 }}><SplashScreen themeVars={themeVars} /></div>
         ) : (
           <>
-            {active === "overview" && <OverviewScreen goalSlot={goalCard} employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} avatar={avatarId} onOpenSettings={() => setActive("settings")} />}
+            {active === "overview" && <OverviewScreen goalSlot={goalCard} onSetStatus={setShiftsStatus} onEditShift={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} avatar={avatarId} onOpenSettings={() => setActive("settings")} />}
             {active === "shifts" && <ShiftsScreen notify={notify} employers={employers} shiftTypes={shiftTypes} shifts={shifts} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} onEdit={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} refresh={refresh} onOpenSettings={() => setActive("settings")} />}
             {active === "calendar" && <CalendarScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} onEdit={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} onAddShift={(date) => { setNewShiftDate(date); setSheet("shift"); }} onImportShifts={(key) => { setImportMonthKey(key); setSheet("importShifts"); }} onOpenSettings={() => setActive("settings")} />}
             {active === "settings" && <SettingsScreen employers={employers} shiftTypes={shiftTypes} onAddShiftType={() => { setSelectedShiftType(null); setSheet("shiftType"); }} onEditShiftType={(shiftType) => { setSelectedShiftType(shiftType); setSheet("shiftType"); }} onAddEmployer={() => { setSelectedEmployer(null); setSheet("employer"); }} onEditEmployer={(employer) => { setSelectedEmployer(employer); setSheet("employer"); }} onLogout={() => supabase.auth.signOut()} refresh={refresh} session={session} onProfileUpdated={(user) => setSession((prev) => prev ? { ...prev, user } : prev)} darkMode={darkMode} onToggleDarkMode={() => setDarkMode((value) => !value)} />}
