@@ -170,7 +170,7 @@ function avatarSrc(id) {
 }
 function AvatarImg({ id, size = 36, ring = false }) {
   return (
-    <img src={avatarSrc(id)} alt="" style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", display: "block", flexShrink: 0, background: "#E9F2FD", boxShadow: ring ? `0 0 0 2px ${C.blue}` : "none" }} />
+    <img src={avatarSrc(id)} alt="" style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", display: "block", flexShrink: 0, background: "var(--sp-blue-soft, #EAF2FF)", boxShadow: ring ? `0 0 0 2px ${C.blue}` : "none" }} />
   );
 }
 function AvatarButton({ id, onClick }) {
@@ -3349,7 +3349,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
       <div style={{ margin: "0 16px", background: C.blue, borderRadius: 24, padding: 18, color: "#fff", boxShadow: "0 12px 28px rgba(10,111,230,0.22)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div style={{ position: "relative" }}>
-            <img src={avatarSrc(currentAvatar)} alt="Tvůj avatar" style={{ width: 76, height: 76, borderRadius: "50%", objectFit: "cover", background: "#E9F2FD", boxShadow: "0 0 0 4px rgba(255,255,255,0.35)", display: "block" }} />
+            <img src={avatarSrc(currentAvatar)} alt="Tvůj avatar" style={{ width: 76, height: 76, borderRadius: "50%", objectFit: "cover", background: "var(--sp-blue-soft, #EAF2FF)", boxShadow: "0 0 0 4px rgba(255,255,255,0.35)", display: "block" }} />
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ fontSize: 20, fontWeight: 800, margin: 0, letterSpacing: "-0.01em" }}>{session?.user?.user_metadata?.full_name || "Ahoj!"}</p>
@@ -3372,7 +3372,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
               const selected = a.id === currentAvatar;
               return (
                 <button key={a.id} onClick={() => saveAvatar(a.id)} disabled={!!avatarSaving} aria-label={`Avatar ${a.label}`} style={{ border: "none", background: selected ? "#fff" : "rgba(255,255,255,0.12)", borderRadius: 16, padding: "10px 4px 8px", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, fontFamily: FONT, position: "relative" }}>
-                  <img src={avatarSrc(a.id)} alt="" style={{ width: 58, height: 58, borderRadius: "50%", objectFit: "cover", background: "#E9F2FD", opacity: avatarSaving && avatarSaving !== a.id ? 0.5 : 1 }} />
+                  <img src={avatarSrc(a.id)} alt="" style={{ width: 58, height: 58, borderRadius: "50%", objectFit: "cover", background: "var(--sp-blue-soft, #EAF2FF)", opacity: avatarSaving && avatarSaving !== a.id ? 0.5 : 1 }} />
                   <span style={{ fontSize: 11, fontWeight: 600, color: selected ? C.blue : "#fff" }}>{avatarSaving === a.id ? "Ukládám…" : a.label}</span>
                   {selected && <span style={{ position: "absolute", top: 6, right: 6, width: 20, height: 20, borderRadius: "50%", background: C.blue, display: "flex", alignItems: "center", justifyContent: "center" }}><Check size={12} color="#fff" strokeWidth={3} /></span>}
                 </button>
