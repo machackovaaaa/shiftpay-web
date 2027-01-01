@@ -243,9 +243,9 @@ const FEATURES = [
   { Icon: Wallet, eb: "Přehled", title: "Víš, kolik ti přijde. Ještě před výplatou.", text: "Spay sečte odpracované i naplánované směny a ukáže odhad výplaty do konce měsíce – včetně dýšek, bonusů a strženého jídla.", app: "app_prehled", alt: "Přehled výplaty v aplikaci Spay" },
   { Icon: CalendarClock, eb: "Směny a kalendář", title: "Zápis za pár vteřin.", text: "Vyber brigádu a typ směny, zbytek dopočítá Spay. V kalendáři vidíš celý měsíc a rozvrh pošleš jako obrázek nebo PDF.", app: "app_kalendar", alt: "Kalendář směn v aplikaci Spay" },
   { Icon: Timer, eb: "Stopky", title: "Spusť směnu jedním klepnutím.", text: "Až přijdeš do práce, zapni stopky. Spay počítá čas i výdělek naživo a po skončení směnu sám zapíše.", app: "app_smeny", alt: "Seznam směn a spuštění stopek v aplikaci Spay" },
-  { Icon: ShieldCheck, eb: "Limity podle zákona", title: "Hlídá DPP i DPČ za tebe.", text: "U DPP hranici odvodů a 300 hodin ročně, u DPČ průměr 20 hodin týdně. Když se blížíš k limitu, karta zoranžoví.", pose: "palec" },
-  { Icon: BriefcaseBusiness, eb: "Víc brigád", title: "Kavárna, bar i kancelář najednou.", text: "Každý zaměstnavatel má vlastní sazbu, typ smlouvy, barvu a ikonu. Přehled ukáže, kolik ti která brigáda vydělala.", pose: "ukazuje" },
-  { Icon: FileSpreadsheet, eb: "Data", title: "Export pro účetní, import ze Sheets.", text: "Pracovní výkaz stáhneš do Excelu, rozvrh do PDF. Starší směny naimportuješ z Google Sheets nebo Excelu.", pose: "sedi" },
+  { Icon: ShieldCheck, eb: "Limity podle zákona", title: "Hlídá DPP i DPČ za tebe.", text: "U DPP hranici odvodů a 300 hodin ročně, u DPČ průměr 20 hodin týdně. Když se blížíš k limitu, karta zoranžoví.", app: "app_limity", alt: "Limity DPP a DPČ v aplikaci Spay" },
+  { Icon: BriefcaseBusiness, eb: "Víc brigád", title: "Kavárna, bar i kancelář najednou.", text: "Každý zaměstnavatel má vlastní sazbu, typ smlouvy, barvu a ikonu. Přehled ukáže, kolik ti která brigáda vydělala.", app: "app_zamestnavatel", alt: "Přidání zaměstnavatele v aplikaci Spay" },
+  { Icon: FileSpreadsheet, eb: "Data", title: "Export pro účetní, import ze Sheets.", text: "Pracovní výkaz stáhneš do Excelu, rozvrh do PDF. Starší směny naimportuješ z Google Sheets nebo Excelu.", app: "app_export", alt: "PDF rozvrh směn z aplikace Spay" },
 ];
 function FeaturesPage({ onSignUp }) {
   return (
