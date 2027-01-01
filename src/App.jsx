@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIcon, Coins, Trash2, LogOut, X, Play, Square, ChevronRight, Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Copy, Pencil, CircleUserRound, CalendarPlus, Share2, FileText, FileSpreadsheet, Upload, Check } from "lucide-react";
+import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIcon, Coins, Trash2, LogOut, X, Play, Square, ChevronRight, Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Copy, Pencil, CircleUserRound, CalendarPlus, Globe, Share2, FileText, FileSpreadsheet, Upload, Check } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { localKey, shiftWarnings, isOvernight } from "./lib/shiftRules";
 import { LOCALE, LANG, setLang } from "./lib/i18n";
@@ -4021,7 +4021,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
           </div>
         </button>
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderTop: `0.5px solid ${C.line}` }}>
-          <div style={{ width: 34, height: 34, borderRadius: 11, background: "var(--sp-blue-soft)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 16 }} aria-hidden="true">🌐</div>
+          <div style={{ width: 34, height: 34, borderRadius: 11, background: C.blue, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }} aria-hidden="true"><Globe size={17} color="#fff" /></div>
           <p style={{ flex: 1, fontSize: 15, color: C.ink, margin: 0 }}>Jazyk</p>
           <LangSwitch />
         </div>
