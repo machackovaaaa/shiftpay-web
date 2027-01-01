@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIcon, Coins, Trash2, LogOut, X, Play, Square, ChevronRight, Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Copy, Pencil, CircleUserRound, Share2, FileText, FileSpreadsheet, Upload, Check } from "lucide-react";
 import { supabase } from "./lib/supabase";
+import { localKey, shiftWarnings, isOvernight } from "./lib/shiftRules";
 import { computeHours, computePay, hoursForShift, payForShift, effectivePauseMin, isLiveShift, liveElapsedLabel, rawDurationLabel, fmtK, fmtH, fmtT, typeLabel } from "./lib/calc";
 import Login from "./components/Login";
 import Landing from "./components/Landing";
@@ -64,6 +65,11 @@ function odvodyHranice(year, type) {
   const y = ODVODY_HRANICE[year] ? year : year < 2025 ? 2025 : 2027;
   return ODVODY_HRANICE[y][type === "DPC" ? "DPC" : "DPP"];
 }
+// Dřívější verze ukládaly zákonnou hranici (−1 Kč) jako „vlastní“ limit – takové hodnoty nebereme jako uživatelský limit.
+function isLegacyLegalLimit(v) {
+  const n = Number(v);
+  return Object.values(ODVODY_HRANICE).some((h) => n === h.DPP - 1);
+}
 const DPP_MAX_HODIN_ROCNE = 300; // zákoník práce § 75
 const DPC_MAX_HODIN_TYDNE = 20; // polovina stanovené týdenní pracovní doby (§ 76), průměr za max. 52 týdnů
 
@@ -122,17 +128,54 @@ function PrimaryButton({ children, onClick, disabled }) {
     </button>
   );
 }
-function Sheet({ title, onClose, children }) {
+function Sheet({ title, onClose, children, footer = null }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }}>
-      <div style={{ background: C.bg, width: "100%", maxWidth: 420, maxHeight: "90vh", overflowY: "auto", borderRadius: "28px 28px 0 0", padding: "22px 20px calc(28px + env(safe-area-inset-bottom))", boxShadow: "0 -10px 40px rgba(11,42,91,0.15)" }}>
+      <div style={{ background: C.bg, width: "100%", maxWidth: 420, maxHeight: "90vh", overflowY: "auto", borderRadius: "28px 28px 0 0", padding: footer ? "22px 20px 0" : "22px 20px calc(28px + env(safe-area-inset-bottom))", boxShadow: "0 -10px 40px rgba(11,42,91,0.15)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <p style={{ fontFamily: FONT, fontWeight: 800, fontSize: 22, color: C.ink, margin: 0, letterSpacing: "-0.02em" }}>{title}</p>
           <button onClick={onClose} aria-label="Zavřít" style={{ background: "var(--sp-blue-soft)", border: "none", borderRadius: 12, width: 36, height: 36, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={18} color={C.blue} strokeWidth={2.4} /></button>
         </div>
         {children}
+        {footer && (
+          <div className="spay-sheet-footer" style={{ position: "sticky", bottom: 0, margin: "12px -20px 0", padding: "12px 20px calc(16px + env(safe-area-inset-bottom))", background: C.bg, borderTop: `1px solid ${C.line}`, zIndex: 2 }}>
+            {footer}
+          </div>
+        )}
       </div>
     </div>
+  );
+}
+
+function WarningList({ items }) {
+  if (!items.length) return null;
+  return (
+    <div role="status" style={{ background: "var(--sp-orange-soft)", color: "var(--sp-warn-text)", borderRadius: 14, padding: "10px 12px", fontSize: 13, lineHeight: 1.45, margin: "0 0 14px" }}>
+      {items.map((t) => <p key={t} style={{ margin: 0 }}>⚠️ {t}</p>)}
+    </div>
+  );
+}
+function StatusSegment({ value, onChange }) {
+  return (
+    <div style={{ display: "flex", gap: 6, background: "var(--sp-control)", padding: 4, borderRadius: 14 }}>
+      {SHIFT_STATUSES.map((st) => {
+        const on = value === st.id;
+        return (
+          <button key={st.id} type="button" onClick={() => onChange(st.id)} aria-pressed={on} style={{ flex: 1, border: "none", borderRadius: 10, padding: "9px 4px", fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer", background: on ? C.card : "transparent", color: on ? (st.text || st.color) : C.sub, boxShadow: on ? "0 1px 4px rgba(11,42,91,0.12)" : "none" }}>{st.label}</button>
+        );
+      })}
+    </div>
+  );
+}
+function ShiftFooter({ hours, total, surcharge, overnight, onSave, saving, label }) {
+  return (
+    <>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginBottom: 10 }}>
+        <span style={{ fontSize: 13, color: C.sub }}>{fmtH(hours)} h po odečtení pauzy{surcharge ? ` · +${surcharge} %` : ""}{overnight ? " · přes půlnoc" : ""}</span>
+        <span style={{ fontSize: 20, fontWeight: 800, color: C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtK(total)} Kč</span>
+      </div>
+      <button onClick={onSave} disabled={saving} style={{ width: "100%", background: saving ? C.line : C.blue, color: saving ? C.sub : "#fff", border: "none", borderRadius: 15, padding: "15px 0", fontSize: 16, fontWeight: 700, fontFamily: FONT, cursor: saving ? "default" : "pointer", boxShadow: saving ? "none" : "0 10px 22px rgba(10,111,230,0.25)" }}>{label}</button>
+    </>
   );
 }
 
@@ -286,59 +329,102 @@ function useShiftPayData(userId) {
   return { employers, shiftTypes, shifts, loading, refresh };
 }
 
-function AddShiftSheet({ userId, employers, shiftTypes, onClose, onSaved, initialDate }) {
-  const today = new Date().toISOString().slice(0, 10);
-  const fallbackShiftType = shiftTypes[0];
+function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, onSaved, initialDate }) {
+  const today = localKey();
+  const defaultType = shiftTypes[0];
   const [date, setDate] = useState(initialDate || today);
   const [employerId, setEmployerId] = useState(employers[0]?.id || "");
+  const [typeId, setTypeId] = useState(null); // vybraný přednastavený typ (nebo null = vlastní čas)
   const [startTime, setStartTime] = useState("08:00");
   const [endTime, setEndTime] = useState("16:00");
   const [tip, setTip] = useState("");
   const [bonus, setBonus] = useState("");
   const [consumptionAmount, setConsumptionAmount] = useState("");
   const [pauseMin, setPauseMin] = useState(30);
-  const [status, setStatus] = useState("worked");
+  const [surcharge, setSurcharge] = useState(0);
+  const [status, setStatus] = useState((initialDate || today) > today ? "planned" : "worked");
+  const [statusTouched, setStatusTouched] = useState(false);
   const [note, setNote] = useState("");
+  const [showNote, setShowNote] = useState(false);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
   const employer = employers.find((e) => e.id === employerId);
 
-  const previewType = fallbackShiftType ? {
-    ...fallbackShiftType,
-    start_time: startTime,
-    end_time: endTime,
-    pause_min: Number(pauseMin) || 0,
-    surcharge_pct: 0,
-  } : null;
+  // Poslední zapsaná směna (podle data) pro „Zopakovat poslední směnu“
+  const lastShift = React.useMemo(() => {
+    let best = null;
+    for (const x of shifts) {
+      if (isLiveShift(x) || !x.shift_date) continue;
+      if (!best || (x.shift_date + (x.created_at || "")) > (best.shift_date + (best.created_at || ""))) best = x;
+    }
+    return best;
+  }, [shifts]);
+
+  const changeDate = (v) => {
+    setDate(v);
+    if (!statusTouched && v) setStatus(v > today ? "planned" : "worked");
+  };
+  const pickType = (t) => {
+    setTypeId(t.id);
+    setStartTime(fmtT(t.start_time));
+    setEndTime(fmtT(t.end_time));
+    setPauseMin(Number(t.pause_min) || 0);
+    setSurcharge(Number(t.surcharge_pct) || 0);
+  };
+  const repeatLast = () => {
+    const x = lastShift;
+    if (!x) return;
+    const st = shiftTypes.find((t) => t.id === x.shift_type_id);
+    const eff = st ? resolvedShiftType(x, st) : fallbackShiftType(x);
+    if (employers.some((e) => e.id === x.employer_id)) setEmployerId(x.employer_id);
+    setTypeId(x.custom_start_time ? null : st?.id || null);
+    setStartTime(fmtT(eff.start_time));
+    setEndTime(fmtT(eff.end_time));
+    setPauseMin(effectivePauseMin(x, eff));
+    setSurcharge(Number(eff.surcharge_pct) || 0);
+    setTip(Number(x.tip) ? String(x.tip) : "");
+    setBonus(Number(x.bonus) ? String(x.bonus) : "");
+    setConsumptionAmount(Number(x.consumption_amount) ? String(x.consumption_amount) : "");
+    if (x.note) { setNote(x.note); setShowNote(true); }
+  };
+  const editTime = (setter) => (e) => { setter(e.target.value); setTypeId(null); };
+
+  const baseType = shiftTypes.find((t) => t.id === typeId) || defaultType;
+  const previewType = baseType ? { ...baseType, start_time: startTime, end_time: endTime, pause_min: Number(pauseMin) || 0, surcharge_pct: Number(surcharge) || 0 } : null;
   const previewShift = { pause_override_min: Number(pauseMin) || 0 };
   const previewHours = previewType ? hoursForShift(previewShift, previewType) : 0;
   const previewPay = employer && previewType ? payForShift(previewShift, employer, previewType) : 0;
+  const extras = (employer?.track_tips !== false ? Number(tip) || 0 : 0) + (employer?.track_bonus !== false ? Number(bonus) || 0 : 0)
+    - (employer?.track_consumption === true ? consumptionDeduction({ consumption_amount: consumptionAmount }, employer) : 0);
+  const previewTotal = status === "cancelled" ? 0 : previewPay + extras;
+  const warnings = shiftWarnings({ date, status, startTime, endTime, pauseMin });
 
   const submit = async () => {
     if (!date || !employerId || !startTime || !endTime) {
-      setError("Vyplň datum, zaměstnavatele a čas směny.");
+      setError("Vyplň datum, zaměstnavatele a čas směny.");
       return;
     }
-    if (!fallbackShiftType?.id) {
-      setError("Nejdřív je potřeba mít v Nastavení alespoň jeden typ směny.");
+    if (!baseType?.id) {
+      setError("Nejdřív je potřeba mít v Nastavení alespoň jeden typ směny.");
       return;
     }
-
+    setSaving(true);
     const { error: err } = await supabase.from("shifts").insert({
       user_id: userId,
       employer_id: employerId,
-      shift_type_id: fallbackShiftType.id,
+      shift_type_id: baseType.id,
       shift_date: date,
-      tip: Number(tip) || 0,
-      bonus: Number(bonus) || 0,
-      consumption_amount: Number(consumptionAmount) || 0,
+      tip: employer?.track_tips !== false ? Number(tip) || 0 : 0,
+      bonus: employer?.track_bonus !== false ? Number(bonus) || 0 : 0,
+      consumption_amount: employer?.track_consumption === true ? Number(consumptionAmount) || 0 : 0,
       pause_override_min: Number(pauseMin) || 0,
       status,
       note: note.trim() || null,
       custom_start_time: startTime,
       custom_end_time: endTime,
-      custom_surcharge_pct: 0,
+      custom_surcharge_pct: Number(surcharge) || 0,
     });
-
+    setSaving(false);
     if (err) {
       setError(err.message);
       return;
@@ -351,14 +437,33 @@ function AddShiftSheet({ userId, employers, shiftTypes, onClose, onSaved, initia
     return (
       <Sheet title="Přidat směnu" onClose={onClose}>
         <p style={{ fontSize: 15, color: C.sub }}>
-          Nejdřív přidej alespoň jednoho zaměstnavatele v Nastavení.
+          Nejdřív přidej alespoň jednoho zaměstnavatele v Nastavení.
         </p>
       </Sheet>
     );
   }
 
+  const chip = (on) => ({ border: `1.5px solid ${on ? C.blue : C.line}`, background: on ? "var(--sp-blue-soft)" : C.card, color: on ? "var(--sp-chip-text)" : C.ink, borderRadius: 12, padding: "8px 10px", fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer", textAlign: "left", lineHeight: 1.25 });
+  const lastEmp = lastShift && employers.find((e) => e.id === lastShift.employer_id);
+  const lastEff = lastShift && (() => { const st = shiftTypes.find((t) => t.id === lastShift.shift_type_id); return st ? resolvedShiftType(lastShift, st) : fallbackShiftType(lastShift); })();
+  const showExtras = employer?.track_tips !== false || employer?.track_bonus !== false || employer?.track_consumption === true;
+
   return (
-    <Sheet title="Přidat směnu" onClose={onClose}>
+    <Sheet
+      title="Přidat směnu"
+      onClose={onClose}
+      footer={<ShiftFooter hours={status === "cancelled" ? 0 : previewHours} total={previewTotal} surcharge={Number(surcharge) || 0} overnight={isOvernight(startTime, endTime)} onSave={submit} saving={saving} label={saving ? "Ukládám…" : "Uložit směnu"} />}
+    >
+      {lastShift && (
+        <button type="button" onClick={repeatLast} className="spay-repeat-btn" style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, border: `1.5px dashed ${C.line}`, background: C.card, borderRadius: 14, padding: "10px 12px", margin: "0 0 14px", cursor: "pointer", fontFamily: FONT, textAlign: "left" }}>
+          <Copy size={16} color={C.blue} />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: C.ink }}>Zopakovat poslední směnu</span>
+            <span style={{ display: "block", fontSize: 12, color: C.sub, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lastEmp?.name || "Směna"} · {fmtT(lastEff?.start_time)}–{fmtT(lastEff?.end_time)} · před uložením můžeš upravit</span>
+          </span>
+        </button>
+      )}
+
       <Field label="Zaměstnavatel">
         <select style={selectStyle} value={employerId} onChange={(e) => setEmployerId(e.target.value)}>
           {employers.map((e) => (
@@ -368,80 +473,86 @@ function AddShiftSheet({ userId, employers, shiftTypes, onClose, onSaved, initia
       </Field>
 
       <Field label="Datum">
-        <input type="date" style={inputStyle} value={date} onChange={(e) => setDate(e.target.value)} />
+        <input type="date" style={inputStyle} value={date} onChange={(e) => changeDate(e.target.value)} />
       </Field>
-
-      <div style={{ display: "flex", gap: 10 }}>
-        <div style={{ flex: 1 }}>
-          <Field label="Začátek">
-            <input type="time" style={inputStyle} value={startTime} onChange={(e) => setStartTime(e.target.value)} />
-          </Field>
-        </div>
-        <div style={{ flex: 1 }}>
-          <Field label="Konec">
-            <input type="time" style={inputStyle} value={endTime} onChange={(e) => setEndTime(e.target.value)} />
-          </Field>
-        </div>
-      </div>
-
-      <Field label="Pauza (min)">
-        <input type="number" min="0" style={inputStyle} value={pauseMin} onChange={(e) => setPauseMin(e.target.value)} />
-      </Field>
-
-      {employer?.track_tips !== false && (
-        <Field label="Dýška (Kč, nepovinné)">
-          <input type="number" min="0" style={inputStyle} value={tip} onChange={(e) => setTip(e.target.value)} />
-        </Field>
-      )}
-
-      {employer?.track_bonus !== false && (
-        <Field label="Bonus (Kč, nepovinné)">
-          <input type="number" min="0" style={inputStyle} value={bonus} onChange={(e) => setBonus(e.target.value)} />
-        </Field>
-      )}
-
-      {employer?.track_consumption === true && (
-        <Field label="Jídlo / pití (Kč, před slevou)">
-          <input
-            type="number"
-            min="0"
-            style={inputStyle}
-            value={consumptionAmount}
-            onChange={(e) => setConsumptionAmount(e.target.value)}
-            placeholder="0"
-          />
-          {Number(consumptionAmount) > 0 && (
-            <p style={{ fontSize: 11, color: C.sub, margin: "5px 0 0" }}>
-              Sleva {Number(employer?.employee_discount_pct) || 0} % · z výplaty se odečte {fmtK(consumptionDeduction({ consumption_amount: consumptionAmount }, employer))} Kč
-            </p>
-          )}
-        </Field>
-      )}
 
       <Field label="Stav směny">
-        <select style={selectStyle} value={status} onChange={(e) => setStatus(e.target.value)}>
-          {SHIFT_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-        </select>
+        <StatusSegment value={status} onChange={(v) => { setStatus(v); setStatusTouched(true); }} />
       </Field>
 
-      <Field label="Poznámka (nepovinné)">
-        <textarea
-          style={{ ...inputStyle, minHeight: 82, resize: "vertical" }}
-          placeholder="Např. záskok za Kiku"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-        />
-      </Field>
+      {shiftTypes.length > 0 && (
+        <Field label="Typ směny">
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(112px, 1fr))", gap: 6 }}>
+            {shiftTypes.map((t) => (
+              <button key={t.id} type="button" aria-pressed={typeId === t.id} onClick={() => pickType(t)} style={chip(typeId === t.id)}>
+                <span style={{ display: "block" }}>{t.name}</span>
+                <span style={{ display: "block", fontSize: 11, color: C.sub, fontWeight: 500 }}>{fmtT(t.start_time)}–{fmtT(t.end_time)}</span>
+              </button>
+            ))}
+            <div aria-hidden="true" style={{ ...chip(typeId === null), cursor: "default", opacity: typeId === null ? 1 : 0.6 }}>
+              <span style={{ display: "block" }}>Vlastní</span>
+              <span style={{ display: "block", fontSize: 11, color: C.sub, fontWeight: 500 }}>podle časů níže</span>
+            </div>
+          </div>
+        </Field>
+      )}
 
-      {previewType && employer && (
-        <div style={{ background: C.card, borderRadius: 10, padding: "10px 14px", marginBottom: 6, display: "flex", justifyContent: "space-between" }}>
-          <span style={{ fontSize: 13, color: C.sub }}>{previewHours} h po odečtení pauzy</span>
-          <span style={{ fontSize: 14, fontWeight: 600, color: C.ink }}>{fmtK(previewPay)} Kč</span>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 0.8fr", gap: 8 }}>
+        <Field label="Začátek">
+          <input type="time" style={inputStyle} value={startTime} onChange={editTime(setStartTime)} />
+        </Field>
+        <Field label="Konec">
+          <input type="time" style={inputStyle} value={endTime} onChange={editTime(setEndTime)} />
+        </Field>
+        <Field label="Pauza (min)">
+          <input type="number" min="0" inputMode="numeric" style={inputStyle} value={pauseMin} onChange={(e) => setPauseMin(e.target.value)} />
+        </Field>
+      </div>
+
+      <WarningList items={warnings} />
+
+      {showExtras && (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          {employer?.track_tips !== false && (
+            <Field label="Dýška (Kč)">
+              <input type="number" min="0" inputMode="numeric" style={inputStyle} value={tip} placeholder="0" onChange={(e) => setTip(e.target.value)} />
+            </Field>
+          )}
+          {employer?.track_bonus !== false && (
+            <Field label="Bonus (Kč)">
+              <input type="number" min="0" inputMode="numeric" style={inputStyle} value={bonus} placeholder="0" onChange={(e) => setBonus(e.target.value)} />
+            </Field>
+          )}
+          {employer?.track_consumption === true && (
+            <div style={{ gridColumn: "1 / -1" }}>
+              <Field label="Jídlo / pití (Kč, před slevou)">
+                <input type="number" min="0" inputMode="numeric" style={inputStyle} value={consumptionAmount} onChange={(e) => setConsumptionAmount(e.target.value)} placeholder="0" />
+                {Number(consumptionAmount) > 0 && (
+                  <p style={{ fontSize: 12, color: C.sub, margin: "5px 0 0" }}>
+                    Sleva {Number(employer?.employee_discount_pct) || 0} % · z výplaty se odečte {fmtK(consumptionDeduction({ consumption_amount: consumptionAmount }, employer))} Kč
+                  </p>
+                )}
+              </Field>
+            </div>
+          )}
         </div>
+      )}
+
+      {showNote ? (
+        <Field label="Poznámka (nepovinné)">
+          <textarea
+            style={{ ...inputStyle, minHeight: 72, resize: "vertical" }}
+            placeholder="Např. záskok za Kiku"
+            value={note}
+            autoFocus={!note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </Field>
+      ) : (
+        <button type="button" onClick={() => setShowNote(true)} style={{ border: "none", background: "none", color: "var(--sp-chip-text)", fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: "pointer", padding: "2px 0 6px" }}>+ Přidat poznámku</button>
       )}
 
       <ErrorText>{error}</ErrorText>
-      <PrimaryButton onClick={submit}>Uložit směnu</PrimaryButton>
     </Sheet>
   );
 }
@@ -461,7 +572,7 @@ function StartShiftSheet({ userId, employers, shiftTypes, onClose, onSaved }) {
     const now = new Date();
     const { error: err } = await supabase.from("shifts").insert({
       user_id: userId, employer_id: employerId, shift_type_id: shiftTypeId,
-      shift_date: now.toISOString().slice(0, 10), tip: 0, bonus: 0, consumption_amount: 0,
+      shift_date: localKey(now), tip: 0, bonus: 0, consumption_amount: 0,
       started_at: now.toISOString(), ended_at: null, pause_override_min: effectivePause,
     });
     if (err) { setError(err.message); return; }
@@ -552,11 +663,9 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
   const [icon, setIcon] = useState(employer?.icon || "Briefcase");
   const [iconColor, setIconColor] = useState(employer?.icon_color || EMPLOYER_COLORS[0]);
   const [monthlyLimit, setMonthlyLimit] = useState(
-    employer?.monthly_limit != null
+    employer?.monthly_limit != null && !isLegacyLegalLimit(employer.monthly_limit)
       ? String(employer.monthly_limit)
-      : (employer?.type || "DPP") === "DPP"
-        ? "12499"
-        : ""
+      : ""
   );
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -685,8 +794,6 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
           onChange={(e) => {
             const nextType = e.target.value;
             setType(nextType);
-            if (nextType !== "DPP" && monthlyLimit === "12499") setMonthlyLimit("");
-            if (nextType === "DPP" && monthlyLimit === "") setMonthlyLimit("12499");
           }}
         >
           <option value="DPP">DPP</option>
@@ -705,15 +812,18 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
         />
       </Field>
 
-      <Field label="Měsíční limit (Kč, nepovinné)">
+      <Field label="Tvůj měsíční limit (Kč, nepovinné)">
         <input
           type="number"
           min="0"
           style={inputStyle}
-          placeholder="např. 12499"
+          placeholder="Nech prázdné"
           value={monthlyLimit}
           onChange={(e) => setMonthlyLimit(e.target.value)}
         />
+        <p style={{ fontSize: 12, color: C.sub, margin: "5px 0 0", lineHeight: 1.4 }}>
+          {type === "DPP" ? `Zákonnou hranici pro odvody (${fmtK(odvodyHranice(new Date().getFullYear(), "DPP"))} Kč měsíčně) hlídá Spay sám. Sem zadej jen vlastní cíl, pokud chceš vydělat méně.` : "Nepovinný vlastní cíl. Zákonné limity pro DPČ hlídá Spay sám."}
+        </p>
       </Field>
 
       <Field label="Dýška">
@@ -923,6 +1033,12 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
   const employer = employers.find((e) => e.id === employerId);
   const shiftType = shiftTypes.find((s) => s.id === shiftTypeId);
   const effectivePause = pauseMin === "" ? (shiftType?.pause_min || 0) : Number(pauseMin);
+  const surchargePct = shift.custom_surcharge_pct ?? initialShiftType?.surcharge_pct ?? 0;
+  const previewType = shiftType ? { ...shiftType, start_time: startTime, end_time: endTime, pause_min: effectivePause, surcharge_pct: Number(surchargePct) || 0 } : null;
+  const previewHours = previewType ? hoursForShift({ pause_override_min: effectivePause }, previewType) : 0;
+  const previewPay = employer && previewType ? payForShift({ pause_override_min: effectivePause }, employer, previewType) : 0;
+  const previewTotal = status === "cancelled" ? 0 : previewPay + (Number(tip) || 0) + (Number(bonus) || 0) - (employer?.track_consumption === true ? consumptionDeduction({ consumption_amount: consumptionAmount }, employer) : 0);
+  const warnings = shiftWarnings({ date, status, startTime, endTime, pauseMin: effectivePause });
 
   const save = async () => {
     if (!date || !employerId || !shiftTypeId) {
@@ -964,7 +1080,7 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
 
     const d = new Date((shift.shift_date || date) + "T00:00:00");
     d.setDate(d.getDate() + 1);
-    const nextDate = d.toISOString().slice(0, 10);
+    const nextDate = localKey(d);
 
     const { error: err } = await supabase.from("shifts").insert({
       user_id: userId,
@@ -1005,7 +1121,7 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
   };
 
   return (
-    <Sheet title="Upravit směnu" onClose={onClose}>
+    <Sheet title="Upravit směnu" onClose={onClose} footer={<ShiftFooter hours={status === "cancelled" ? 0 : previewHours} total={previewTotal} surcharge={Number(surchargePct) || 0} overnight={isOvernight(startTime, endTime)} onSave={save} saving={saving} label={saving ? "Ukládám…" : "Uložit změny"} />}>
       <Field label="Datum">
         <input type="date" style={inputStyle} value={date} onChange={(e) => setDate(e.target.value)} />
       </Field>
@@ -1032,6 +1148,8 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
       <Field label="Pauza (min)">
         <input type="number" min="0" style={inputStyle} value={effectivePause} onChange={(e) => setPauseMin(e.target.value)} />
       </Field>
+
+      <WarningList items={warnings} />
 
       {employer?.track_tips !== false && (
         <Field label="Dýška (Kč)">
@@ -1063,9 +1181,7 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
       )}
 
       <Field label="Stav směny">
-        <select style={selectStyle} value={status} onChange={(e) => setStatus(e.target.value)}>
-          {SHIFT_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-        </select>
+        <StatusSegment value={status} onChange={setStatus} />
       </Field>
 
       <Field label="Poznámka (nepovinné)">
@@ -1096,14 +1212,13 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
         </button>
       </div>
 
-      <PrimaryButton onClick={save} disabled={saving}>{saving ? "Ukládám…" : "Uložit změny"}</PrimaryButton>
     </Sheet>
   );
 }
 
 function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpenSettings }) {
   const now = new Date();
-  const currentMonthKey = now.toISOString().slice(0, 7);
+  const currentMonthKey = localKey(now).slice(0, 7);
 
   const availableMonths = Array.from(new Set([
     currentMonthKey,
@@ -1214,7 +1329,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
     ? ((workedTotals.hours - lastYearTotals.hours) / lastYearTotals.hours) * 100
     : null;
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = localKey();
   const nextShifts = shifts
     .filter((s) => s.status === "planned" && s.shift_date >= todayStr && !isLiveShift(s))
     .sort((a, b) => (a.shift_date + (a.start_time || "")).localeCompare(b.shift_date + (b.start_time || "")))
@@ -1240,20 +1355,22 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
     .filter((e) => (e.type || "DPP") === "DPP")
     .map((e) => {
       const used = workedShifts.filter((s) => s.employer_id === e.id).reduce((sum, s) => sum + shiftWage(s, e), 0);
+      // Zákonná hranice (nejvyšší odměna bez odvodů) a vlastní limit uživatele držíme zvlášť.
       const legal = odvodyHranice(limitYear, "DPP") - 1;
-      const custom = Number(e.monthly_limit) || 0;
-      const limit = custom > 0 && custom < legal ? custom : legal;
+      const rawCustom = Number(e.monthly_limit) || 0;
+      const custom = rawCustom > 0 && rawCustom < legal && !isLegacyLegalLimit(rawCustom) ? rawCustom : 0;
+      const limit = legal;
       const yearHours = workedAll
         .filter((s) => s.employer_id === e.id && s.shift_date.startsWith(String(limitYear)) && s.shift_date <= monthEndKey)
         .reduce((sum, s) => sum + shiftHours(s), 0);
-      return { id: e.id, kind: "DPP", name: e.name || "Brigáda", limit, used, yearHours };
+      return { id: e.id, kind: "DPP", name: e.name || "Brigáda", limit, custom: custom > 0 ? custom : null, used, yearHours };
     });
   const dpcLimits = employers
     .filter((e) => e.type === "DPC")
     .map((e) => {
       const used = workedShifts.filter((s) => s.employer_id === e.id).reduce((sum, s) => sum + shiftWage(s, e), 0);
       const from = new Date(monthEnd); from.setDate(from.getDate() - 7 * 52 + 1);
-      const fromKey = from.toISOString().slice(0, 10);
+      const fromKey = localKey(from);
       const items = workedAll.filter((s) => s.employer_id === e.id && s.shift_date >= fromKey && s.shift_date <= monthEndKey);
       const first = items.reduce((m, s) => (s.shift_date < m ? s.shift_date : m), monthEndKey);
       const weeks = Math.max(1, Math.min(52, Math.ceil((monthEnd - new Date(`${first}T00:00:00`)) / (7 * 86400000))));
@@ -1263,7 +1380,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
 
   // Při více zaměstnavatelích ukážeme nejdřív ty, u kterých se letos něco děje.
   const limitActive = (l) => l.used > 0 || (l.yearHours || 0) > 0 || (l.avgWeek || 0) > 0;
-  const limitScore = (l) => l.kind === "DPP" ? Math.max(l.used / l.limit, (l.yearHours || 0) / DPP_MAX_HODIN_ROCNE) : (l.avgWeek || 0) / DPC_MAX_HODIN_TYDNE;
+  const limitScore = (l) => l.kind === "DPP" ? Math.max(l.used / (l.custom || l.limit), (l.yearHours || 0) / DPP_MAX_HODIN_ROCNE) : (l.avgWeek || 0) / DPC_MAX_HODIN_TYDNE;
   const allLimits = [...dppLimits, ...dpcLimits].sort((a, b) => limitScore(b) - limitScore(a));
   const activeLimits = allLimits.filter(limitActive);
   const idleLimits = allLimits.filter((l) => !limitActive(l));
@@ -1373,22 +1490,30 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
           {shownDpp.map((l) => {
             const pct = Math.min(100, Math.round((l.used / l.limit) * 100));
             const over = l.used > l.limit;
-            const near = !over && pct >= 85;
-            const color = over ? C.red : near ? C.orange : C.blue;
+            const overCustom = !over && l.custom != null && l.used > l.custom;
+            const near = !over && !overCustom && (pct >= 85 || (l.custom != null && l.used >= l.custom * 0.85));
+            const color = over ? C.red : overCustom || near ? C.orange : C.blue;
+            const customPct = l.custom != null ? Math.min(100, (l.custom / l.limit) * 100) : null;
             const hPct = Math.min(100, Math.round((l.yearHours / DPP_MAX_HODIN_ROCNE) * 100));
             const hOver = l.yearHours > DPP_MAX_HODIN_ROCNE;
             return (
               <div key={l.id} className="spay-limit-row" style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.line}` }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 14, color: C.ink, fontWeight: 600 }}>
                   <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.name} <span style={{ color: C.sub, fontWeight: 500 }}>· DPP</span></span>
-                  <span style={{ color: C.sub, fontWeight: 500, fontSize: 13, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fmtK(l.used)} / {fmtK(l.limit)} Kč</span>
+                  <span title="Vyděláno / zákonná hranice bez odvodů" style={{ color: C.sub, fontWeight: 500, fontSize: 13, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fmtK(l.used)} / {fmtK(l.limit)} Kč</span>
                 </div>
-                <div style={{ height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 6 }}>
+                <div style={{ position: "relative", height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 6 }}>
                   <div style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: color }} />
+                  {customPct != null && customPct < 100 && <div title={`Tvůj limit ${fmtK(l.custom)} Kč`} style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${customPct}% - 1px)`, width: 2, background: "var(--sp-ink)", opacity: 0.55 }} />}
                 </div>
-                <p style={{ fontSize: 13, color: over ? "var(--sp-loss-text)" : near ? "var(--sp-warn-text)" : C.sub, margin: "6px 0 0" }}>
-                  {over ? `Nad limitem o ${fmtK(l.used - l.limit)} Kč – z celé odměny se platí odvody` : `Do odvodů zbývá ${fmtK(l.limit - l.used)} Kč${near ? " – blížíš se k limitu" : " · v pořádku ✓"}`}
+                <p style={{ fontSize: 13, color: over ? "var(--sp-loss-text)" : overCustom || near ? "var(--sp-warn-text)" : C.sub, margin: "6px 0 0" }}>
+                  {over ? `Nad zákonnou hranicí o ${fmtK(l.used - l.limit)} Kč – z celé odměny se platí odvody` : `Do odvodů zbývá ${fmtK(l.limit - l.used)} Kč${near && !l.custom ? " – blížíš se k hranici" : !overCustom && !near ? " · v pořádku ✓" : ""}`}
                 </p>
+                {l.custom != null && (
+                  <p style={{ fontSize: 13, color: overCustom || near ? "var(--sp-warn-text)" : C.sub, margin: "3px 0 0" }}>
+                    {overCustom ? `Nad tvým limitem ${fmtK(l.custom)} Kč o ${fmtK(l.used - l.custom)} Kč` : `Tvůj limit ${fmtK(l.custom)} Kč · zbývá ${fmtK(Math.max(0, l.custom - l.used))} Kč`}
+                  </p>
+                )}
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: hOver ? "var(--sp-loss-text)" : C.sub, marginTop: 8, fontVariantNumeric: "tabular-nums" }}>
                   <span>Hodiny za rok {limitYear}</span>
                   <span>{fmtH(l.yearHours)} / {DPP_MAX_HODIN_ROCNE} h</span>
@@ -1730,9 +1855,17 @@ function SwipeableShiftRow({ children, onEdit, onDelete, isLast }) {
 function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, refresh, onOpenSettings }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [employerFilter, setEmployerFilter] = useState("all");
+  const [period, setPeriod] = useState("all"); // all | month | year | custom
+  const [periodMonth, setPeriodMonth] = useState(() => localKey().slice(0, 7));
+  const [periodYear, setPeriodYear] = useState(() => new Date().getFullYear());
+  const [rangeFrom, setRangeFrom] = useState("");
+  const [rangeTo, setRangeTo] = useState("");
+  const PAGE = 60;
+  const [visible, setVisible] = useState(PAGE);
+  useEffect(() => { setVisible(PAGE); }, [statusFilter, employerFilter, period, periodMonth, periodYear, rangeFrom, rangeTo]);
 
   const today = new Date();
-  const todayKey = today.toISOString().slice(0, 10);
+  const todayKey = localKey(today);
 
   const mondayOf = (date) => {
     const d = new Date(date);
@@ -1747,73 +1880,107 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
   nextMonday.setDate(nextMonday.getDate() + 7);
   const afterNextMonday = new Date(thisMonday);
   afterNextMonday.setDate(afterNextMonday.getDate() + 14);
+  const dateKey = localKey;
 
-  const dateKey = (d) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${y}-${m}-${day}`;
-  };
+  // Výpočty pro každou směnu jen jednou (rychlé i při tisících směn)
+  const empMap = React.useMemo(() => new Map(employers.map((e) => [e.id, e])), [employers]);
+  const typeMap = React.useMemo(() => new Map(shiftTypes.map((t) => [t.id, t])), [shiftTypes]);
+  const calcCache = React.useMemo(() => {
+    const m = new Map();
+    shifts.forEach((s) => {
+      const emp = empMap.get(s.employer_id) || FALLBACK_EMPLOYER;
+      const st = typeMap.get(s.shift_type_id) || fallbackShiftType(s);
+      const eff = resolvedShiftType(s, st);
+      const hours = hoursForShift(s, eff);
+      const pay = payForShift(s, emp, eff);
+      m.set(s.id, { emp, eff, hours, pay, total: pay + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp) });
+    });
+    return m;
+  }, [shifts, empMap, typeMap]);
+  const calcOf = (s) => calcCache.get(s.id);
 
-  const allFinished = shifts.filter((s) => !isLiveShift(s));
+  const allFinished = React.useMemo(() => shifts.filter((s) => !isLiveShift(s)), [shifts]);
 
-  const matchesFilters = (s) => {
-    const statusOk = statusFilter === "all" || (s.status || "worked") === statusFilter;
-    const employerOk = employerFilter === "all" || s.employer_id === employerFilter;
-    return statusOk && employerOk;
-  };
+  const periodRange = (() => {
+    if (period === "month" && periodMonth) {
+      const [y, m] = periodMonth.split("-").map(Number);
+      return [`${periodMonth}-01`, localKey(new Date(y, m, 0))];
+    }
+    if (period === "year") return [`${periodYear}-01-01`, `${periodYear}-12-31`];
+    if (period === "custom") return [rangeFrom || "0000-01-01", rangeTo || "9999-12-31"];
+    return null;
+  })();
+  const rangeInvalid = period === "custom" && rangeFrom && rangeTo && rangeFrom > rangeTo;
 
-  const filtered = allFinished.filter(matchesFilters);
+  const filtered = React.useMemo(() => allFinished.filter((s) => {
+    if (statusFilter !== "all" && (s.status || "worked") !== statusFilter) return false;
+    if (employerFilter !== "all" && s.employer_id !== employerFilter) return false;
+    if (periodRange && (s.shift_date < periodRange[0] || s.shift_date > periodRange[1])) return false;
+    return true;
+  }), [allFinished, statusFilter, employerFilter, periodRange?.[0], periodRange?.[1]]);
 
-  const thisWeek = filtered
-    .filter((s) => s.shift_date >= dateKey(thisMonday) && s.shift_date < dateKey(nextMonday))
-    .sort((a, b) => a.shift_date.localeCompare(b.shift_date));
+  const byDateAsc = (a, b) => (a.shift_date + (a.custom_start_time || "")).localeCompare(b.shift_date + (b.custom_start_time || ""));
+  const byDateDesc = (a, b) => byDateAsc(b, a);
 
-  const nextWeek = filtered
-    .filter((s) => s.shift_date >= dateKey(nextMonday) && s.shift_date < dateKey(afterNextMonday))
-    .sort((a, b) => a.shift_date.localeCompare(b.shift_date));
+  const thisWeek = filtered.filter((s) => s.shift_date >= dateKey(thisMonday) && s.shift_date < dateKey(nextMonday)).sort(byDateAsc);
+  const nextWeek = filtered.filter((s) => s.shift_date >= dateKey(nextMonday) && s.shift_date < dateKey(afterNextMonday)).sort(byDateAsc);
+  const later = filtered.filter((s) => s.shift_date >= dateKey(afterNextMonday)).sort(byDateAsc);
+  const older = filtered.filter((s) => s.shift_date < dateKey(thisMonday)).sort(byDateDesc);
 
-  const older = filtered
-    .filter((s) => s.shift_date < dateKey(thisMonday))
-    .sort((a, b) => b.shift_date.localeCompare(a.shift_date));
-
-  const future = filtered
+  const future = allFinished
     .filter((s) => s.shift_date >= todayKey && (s.status || "worked") === "planned")
-    .sort((a, b) => a.shift_date.localeCompare(b.shift_date));
+    .sort(byDateAsc);
 
   const nextShift = future[0] || null;
 
-  const statusCounts = {
-    all: allFinished.length,
-    planned: allFinished.filter((s) => s.status === "planned").length,
-    worked: allFinished.filter((s) => (s.status || "worked") === "worked").length,
-    cancelled: allFinished.filter((s) => s.status === "cancelled").length,
+  const statusCounts = React.useMemo(() => {
+    const c = { all: 0, planned: 0, worked: 0, cancelled: 0 };
+    allFinished.forEach((s) => {
+      if (employerFilter !== "all" && s.employer_id !== employerFilter) return;
+      if (periodRange && (s.shift_date < periodRange[0] || s.shift_date > periodRange[1])) return;
+      c.all += 1; c[s.status || "worked"] = (c[s.status || "worked"] || 0) + 1;
+    });
+    return c;
+  }, [allFinished, employerFilter, periodRange?.[0], periodRange?.[1]]);
+
+  // Souhrn: zrušené směny se do hodin ani výdělku nepočítají
+  // Souhrn: hodiny a výdělek jen z odpracovaných směn (stejně jako Přehled), plánované zvlášť, zrušené se nepočítají
+  const sectionSummary = (items) => {
+    let hours = 0, total = 0, planned = 0, plannedTotal = 0, cancelled = 0;
+    items.forEach((s) => {
+      const st = s.status || "worked";
+      if (st === "cancelled") { cancelled += 1; return; }
+      const c = calcOf(s);
+      if (st === "planned") { planned += 1; plannedTotal += c.total; return; }
+      hours += c.hours;
+      total += c.total;
+    });
+    const worked = items.length - planned - cancelled;
+    const parts = [];
+    if (worked) parts.push(`${fmtH(hours)}\u00a0h · ${fmtK(total)}\u00a0Kč`);
+    if (planned) parts.push(`plán. ${planned}× · ${fmtK(plannedTotal)}\u00a0Kč`);
+    if (cancelled) parts.push(`zruš. ${cancelled}×`);
+    return parts.join(" · ") || "—";
   };
 
-  const sectionSummary = (items) => {
-    let hours = 0;
-    let total = 0;
+  const monthGroups = (items) => {
+    const groups = [];
+    let cur = null;
     items.forEach((s) => {
-      let emp = employers.find((e) => e.id === s.employer_id);
-      let st = shiftTypes.find((t) => t.id === s.shift_type_id);
-      if (!emp) emp = FALLBACK_EMPLOYER;
-      if (!st) st = fallbackShiftType(s);
-      const effectiveType = resolvedShiftType(s, st);
-      hours += hoursForShift(s, effectiveType);
-      total += payForShift(s, emp, effectiveType) + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp);
+      const k = s.shift_date.slice(0, 7);
+      if (!cur || cur.key !== k) { cur = { key: k, items: [] }; groups.push(cur); }
+      cur.items.push(s);
     });
-    return `${items.length} ${items.length === 1 ? "směna" : items.length >= 2 && items.length <= 4 ? "směny" : "směn"} · ${fmtH(hours)} h · ${fmtK(total)} Kč`;
+    return groups;
+  };
+  const monthTitle = (k) => {
+    const t = new Date(`${k}-01T00:00:00`).toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+    return t.charAt(0).toUpperCase() + t.slice(1);
   };
 
   const renderShift = (s, i, items) => {
-    let emp = employers.find((e) => e.id === s.employer_id);
-    let st = shiftTypes.find((t) => t.id === s.shift_type_id);
-    if (!emp) emp = FALLBACK_EMPLOYER;
-    if (!st) st = fallbackShiftType(s);
-
-    const effectiveType = resolvedShiftType(s, st);
-    const hours = hoursForShift(s, effectiveType);
-    const pay = payForShift(s, emp, effectiveType);
+    const { emp, eff: effectiveType, hours, pay } = calcOf(s);
+    const pastPlanned = s.status === "planned" && s.shift_date < todayKey;
     const statusMeta = shiftStatusMeta(s.status || "worked");
     const dateObj = new Date(s.shift_date + "T00:00:00");
 
@@ -1885,9 +2052,10 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
           >
             {statusMeta.label}
           </span>
+          {pastPlanned && <span title="Datum už proběhlo – zkontroluj stav směny" style={{ fontSize: 11, fontWeight: 700, color: "var(--sp-warn-text)", background: "var(--sp-orange-soft)", borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap" }}>Zkontroluj stav</span>}
 
           <div style={{ textAlign: "right", flexShrink: 0, minWidth: 62 }}>
-            <p style={{ fontSize: 13, color: C.ink, margin: 0 }}>{fmtK(pay + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp))} Kč</p>
+            <p style={{ fontSize: 13, color: s.status === "cancelled" ? C.sub : C.ink, margin: 0, textDecoration: s.status === "cancelled" ? "line-through" : "none", fontVariantNumeric: "tabular-nums" }}>{fmtK(calcOf(s).total)} Kč</p>
             <p style={{ fontSize: 11, color: C.sub, margin: "2px 0 0" }}>{fmtH(hours)} h</p>
           </div>
 
@@ -1905,7 +2073,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
           <p style={{ fontSize: 17, fontWeight: 700, color: C.ink, margin: 0 }}>{title}</p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             {extraRight}
-            {summary && <p style={{ fontSize: 11, color: C.sub, margin: 0 }}>{summary}</p>}
+            {summary && <p style={{ fontSize: 12, color: C.sub, margin: 0, textAlign: "right" }}>{summary}</p>}
           </div>
         </div>
         <div style={{ background: C.card, borderRadius: 16, overflow: "hidden" }}>
@@ -1925,8 +2093,8 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
           borderRadius: 16,
           padding: "8px 11px",
           background: active ? "var(--sp-blue-soft)" : C.card,
-          color: active ? C.blue : C.ink,
-          fontSize: 11,
+          color: active ? "var(--sp-chip-text)" : C.ink,
+          fontSize: 13,
           fontWeight: active ? 700 : 500,
           cursor: "pointer",
           fontFamily: FONT,
@@ -1939,7 +2107,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
   };
 
   const monthStats = (() => {
-    const mk = new Date().toISOString().slice(0, 7);
+    const mk = localKey().slice(0, 7);
     const items = shifts.filter((x) => x.shift_date.startsWith(mk) && (x.status || "worked") === "worked" && !isLiveShift(x));
     let total = 0, hours = 0;
     const map = {};
@@ -1977,16 +2145,48 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
         {filterChip("cancelled", "Zrušené")}
       </div>
 
-      <div style={{ margin: "10px 16px 0" }}>
+      <div style={{ margin: "10px 16px 0", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
         <select
           value={employerFilter}
           onChange={(e) => setEmployerFilter(e.target.value)}
-          style={{ ...selectStyle, background: C.card, borderRadius: 14, fontSize: 12 }}
+          aria-label="Filtrovat podle zaměstnavatele"
+          style={{ ...selectStyle, background: C.card, borderRadius: 14, fontSize: 13, padding: "11px 36px 11px 12px" }}
         >
           <option value="all">Všichni zaměstnavatelé</option>
           {employers.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
+        <select
+          value={period}
+          onChange={(e) => setPeriod(e.target.value)}
+          aria-label="Filtrovat podle období"
+          style={{ ...selectStyle, background: C.card, borderRadius: 14, fontSize: 13, padding: "11px 36px 11px 12px" }}
+        >
+          <option value="all">Celé období</option>
+          <option value="month">Měsíc</option>
+          <option value="year">Rok</option>
+          <option value="custom">Vlastní období</option>
+        </select>
       </div>
+      {period !== "all" && (
+        <div className="spay-period-row" style={{ margin: "8px 16px 0", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          {period === "month" && (
+            <input type="month" aria-label="Měsíc" value={periodMonth} onChange={(e) => setPeriodMonth(e.target.value)} style={{ ...inputStyle, padding: "10px 12px", fontSize: 14, flex: 1 }} />
+          )}
+          {period === "year" && (
+            <select aria-label="Rok" value={periodYear} onChange={(e) => setPeriodYear(Number(e.target.value))} style={{ ...selectStyle, padding: "10px 36px 10px 12px", fontSize: 14, flex: 1 }}>
+              {Array.from(new Set([new Date().getFullYear() + 1, new Date().getFullYear(), ...allFinished.map((x) => Number(x.shift_date.slice(0, 4)))])).sort((a, b) => b - a).map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+          )}
+          {period === "custom" && (
+            <>
+              <input type="date" aria-label="Od" value={rangeFrom} onChange={(e) => setRangeFrom(e.target.value)} style={{ ...inputStyle, padding: "10px 12px", fontSize: 14, flex: 1, minWidth: 130 }} />
+              <span style={{ color: C.sub, fontSize: 14 }}>–</span>
+              <input type="date" aria-label="Do" value={rangeTo} onChange={(e) => setRangeTo(e.target.value)} style={{ ...inputStyle, padding: "10px 12px", fontSize: 14, flex: 1, minWidth: 130 }} />
+            </>
+          )}
+          {rangeInvalid && <p style={{ flexBasis: "100%", fontSize: 13, color: "var(--sp-warn-text)", margin: 0 }}>Datum „od“ je pozdější než „do“.</p>}
+        </div>
+      )}
 
       </div>
       <div className="spay-shifts-side">
@@ -2062,14 +2262,41 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
       )}
       </div>
       <div className="spay-shifts-list">
-      {renderSection("Tento týden", thisWeek, sectionSummary(thisWeek))}
-      {renderSection("Příští týden", nextWeek, sectionSummary(nextWeek))}
-
-      {older.length > 0 && (
-        <div style={{ marginTop: 4 }}>
-          {renderSection("Starší směny", older, null)}
-        </div>
-      )}
+      {(() => {
+        const sections = period === "all"
+          ? [
+              { key: "tw", title: "Tento týden", items: thisWeek },
+              { key: "nw", title: "Příští týden", items: nextWeek },
+              { key: "later", title: "Později", items: later },
+              ...monthGroups(older).map((g) => ({ key: g.key, title: monthTitle(g.key), items: g.items })),
+            ]
+          : monthGroups([...filtered].sort(byDateDesc)).map((g) => ({ key: g.key, title: monthTitle(g.key), items: g.items }));
+        let budget = visible;
+        const out = [];
+        let total = 0;
+        sections.forEach((sec) => {
+          total += sec.items.length;
+          if (budget <= 0 || sec.items.length === 0) return;
+          const shown = sec.items.slice(0, budget);
+          budget -= shown.length;
+          out.push(<React.Fragment key={sec.key}>{renderSection(sec.title, shown, sectionSummary(sec.items))}</React.Fragment>);
+        });
+        return (
+          <>
+            {period !== "all" && filtered.length > 0 && (
+              <p style={{ fontSize: 13, color: C.sub, margin: "16px 16px 0" }}>Celkem za období: <b style={{ color: C.ink }}>{sectionSummary(filtered)}</b></p>
+            )}
+            {out}
+            {total > visible && (
+              <div style={{ margin: "16px 16px 0", textAlign: "center" }}>
+                <button type="button" className="spay-link-btn" onClick={() => setVisible((v) => v + PAGE)} style={{ border: "none", background: "var(--sp-blue-soft)", color: "var(--sp-chip-text)", borderRadius: 999, padding: "10px 18px", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>
+                  Zobrazit další směny ({total - visible})
+                </button>
+              </div>
+            )}
+          </>
+        );
+      })()}
 
       {filtered.length === 0 && (
         <MascotCard pose="nevi" title="Tady zatím nic není" text={"Pro vybrané filtry nemáš žádné směny. Zkus jiný filtr, nebo přidej novou směnu."} />
@@ -2086,7 +2313,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
 
 function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonthKey, onClose, onSaved }) {
   const [employerId, setEmployerId] = useState(employers[0]?.id || "");
-  const [monthKey, setMonthKey] = useState(initialMonthKey || new Date().toISOString().slice(0, 7));
+  const [monthKey, setMonthKey] = useState(initialMonthKey || localKey().slice(0, 7));
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
@@ -2467,7 +2694,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
 function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAddShift, onImportShifts, onOpenSettings }) {
   const today = new Date();
   const [cursor, setCursor] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
-  const [selectedDate, setSelectedDate] = useState(() => today.toISOString().slice(0, 10));
+  const [selectedDate, setSelectedDate] = useState(() => localKey(today));
 
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
@@ -2483,9 +2710,18 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
   for (let day = 1; day <= daysInMonth; day++) cells.push(day);
   while (cells.length % 7 !== 0) cells.push(null);
 
+  // Směny seskupené podle dne – jeden průchod místo filtrování pro každou buňku
+  const shiftsByDate = React.useMemo(() => {
+    const m = new Map();
+    shifts.forEach((s) => {
+      if (isLiveShift(s) || !s.shift_date) return;
+      if (!m.has(s.shift_date)) m.set(s.shift_date, []);
+      m.get(s.shift_date).push(s);
+    });
+    return m;
+  }, [shifts]);
   const shiftsForDate = (dateKey) =>
-    shifts
-      .filter((s) => s.shift_date === dateKey && !isLiveShift(s))
+    [...(shiftsByDate.get(dateKey) || [])]
       .sort((a, b) => {
         const aType = shiftTypes.find((t) => t.id === a.shift_type_id);
         const bType = shiftTypes.find((t) => t.id === b.shift_type_id);
@@ -2991,8 +3227,20 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
   const goMonth = (delta) => {
     const next = new Date(year, month + delta, 1);
     setCursor(next);
-    const nextKey = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-01`;
+    const isThisMonth = next.getFullYear() === today.getFullYear() && next.getMonth() === today.getMonth();
+    const nextKey = isThisMonth ? localKey(today) : `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-01`;
     setSelectedDate(nextKey);
+  };
+  const goToday = () => {
+    setCursor(new Date(today.getFullYear(), today.getMonth(), 1));
+    setSelectedDate(localKey(today));
+  };
+  const viewingThisMonth = year === today.getFullYear() && month === today.getMonth();
+  const chipStyle = (s, emp) => {
+    const color = emp?.icon_color || C.blue;
+    if (s.status === "cancelled") return { background: "var(--sp-muted-card)", color: "var(--sp-sub)", textDecoration: "line-through", boxShadow: `inset 3px 0 0 ${color}` };
+    if (s.status === "planned") return { background: "var(--sp-card)", color: "var(--sp-ink)", boxShadow: `inset 0 0 0 1.5px ${color}`, backgroundImage: `linear-gradient(${color}1f, ${color}1f)` };
+    return { background: color, color: "#fff" };
   };
 
   return (
@@ -3012,6 +3260,9 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          {!viewingThisMonth && (
+            <button onClick={goToday} className="spay-link-btn" style={{ border: "none", background: "var(--sp-blue-soft)", color: "var(--sp-chip-text)", height: 34, borderRadius: 12, padding: "0 12px", cursor: "pointer", fontSize: 13, fontWeight: 700, fontFamily: FONT }}>Dnes</button>
+          )}
           <button
             onClick={() => goMonth(1)}
             style={{ border: "none", background: C.card, width: 34, height: 34, borderRadius: 12, cursor: "pointer", fontSize: 20, color: C.ink }}
@@ -3036,7 +3287,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             const dateKey = `${monthKey}-${String(day).padStart(2, "0")}`;
             const dayShifts = shiftsForDate(dateKey);
             const isSelected = selectedDate === dateKey;
-            const isToday = dateKey === today.toISOString().slice(0, 10);
+            const isToday = dateKey === localKey(today);
 
             return (
               <button
@@ -3062,9 +3313,10 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
                 <div className="spay-cal-chips">
                   {dayShifts.slice(0, 2).map((s) => {
                     const emp = employers.find((e) => e.id === s.employer_id);
-                    return <span key={s.id} style={{ background: emp?.icon_color || C.blue, opacity: s.status === "cancelled" ? 0.4 : 1 }}>{emp?.name || "Směna"}</span>;
+                    const meta = shiftStatusMeta(s.status || "worked");
+                    return <span key={s.id} title={`${emp?.name || "Směna"} · ${meta.label}`} style={chipStyle(s, emp)}>{emp?.name || "Směna"}</span>;
                   })}
-                  {dayShifts.length > 2 && <em>+{dayShifts.length - 2}</em>}
+                  {dayShifts.length > 2 && <em>+{dayShifts.length - 2} další</em>}
                 </div>
                 <div className="spay-cal-dots" style={{ display: "flex", gap: 2, minHeight: 5, justifyContent: "center" }}>
                   {dayShifts.slice(0, 3).map((s) => {
@@ -3076,7 +3328,8 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
                           width: 5,
                           height: 5,
                           borderRadius: "50%",
-                          background: emp?.icon_color || C.blue,
+                          background: s.status === "planned" ? "transparent" : emp?.icon_color || C.blue,
+                          boxShadow: s.status === "planned" ? `inset 0 0 0 1.5px ${emp?.icon_color || C.blue}` : "none",
                           opacity: s.status === "cancelled" ? 0.35 : 1,
                         }}
                       />
@@ -3086,6 +3339,12 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
               </button>
             );
           })}
+        </div>
+        <div className="spay-cal-legend" style={{ display: "flex", flexWrap: "wrap", gap: "6px 14px", marginTop: 12, fontSize: 12, color: C.sub }}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 14, height: 10, borderRadius: 3, background: C.blue, display: "inline-block" }} />Odpracovaná</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 14, height: 10, borderRadius: 3, boxShadow: `inset 0 0 0 1.5px ${C.blue}`, background: "rgba(10,111,230,0.12)", display: "inline-block" }} />Plánovaná</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><i style={{ width: 14, height: 10, borderRadius: 3, background: "var(--sp-muted-card)", boxShadow: `inset 3px 0 0 ${C.blue}`, display: "inline-block" }} /><s>Zrušená</s></span>
+          <span style={{ marginLeft: "auto" }}>Barva = zaměstnavatel</span>
         </div>
       </div>
 
@@ -3149,7 +3408,12 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
           {(() => {
             const girl = MASCOT_PREFIX === "h_";
             let total = 0, hrs = 0; const names = []; let jobIcon = null;
-            selectedShifts.forEach((s) => {
+            const todayKey0 = localKey();
+            const isPast = selectedDate < todayKey0;
+            // Zrušené se nepočítají nikdy; u minulých dnů jen odpracované (plánované v minulosti jen upozorníme).
+            const counted = selectedShifts.filter((s) => s.status !== "cancelled" && (!isPast || (s.status || "worked") === "worked"));
+            const pastPlanned = isPast && selectedShifts.some((s) => s.status === "planned");
+            counted.forEach((s) => {
               const emp = employers.find((e) => e.id === s.employer_id);
               const st = shiftTypes.find((t) => t.id === s.shift_type_id);
               if (!emp || !st) return;
@@ -3164,17 +3428,23 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             const diff = Math.round((new Date(`${selectedDate}T00:00:00`) - new Date(`${todayKey}T00:00:00`)) / 86400000);
             const n = selectedShifts.length;
             let pose, title, text, src = null;
-            if (diff < 0) {
+            if (counted.length === 0 && pastPlanned) {
+              pose = "nevi"; title = "Proběhla tahle směna?";
+              text = "Směna je pořád plánovaná. Otevři ji a\u00a0označ jako odpracovanou, nebo zrušenou.";
+            } else if (counted.length === 0) {
+              pose = "smutny"; title = n > 1 ? "Směny zrušené" : "Směna zrušená";
+              text = "Zrušené směny se do výdělku nepočítají.";
+            } else if (diff < 0) {
               if (JOB_POSE[jobIcon]) src = `/maskot/prace/${MASCOT_PREFIX}${JOB_POSE[jobIcon]}.webp`;
               pose = "palec"; title = "Dobrá práce! 💪";
-              text = `Tenhle den sis v\u00a0${where} ${girl ? "vydělala" : "vydělal"} ${money} za ${fmtH(hrs)}\u00a0h.`;
+              text = `Tenhle den sis v\u00a0${where} ${girl ? "vydělala" : "vydělal"} ${money} za ${fmtH(hrs)}\u00a0h.${pastPlanned ? " Jedna směna je ještě plánovaná – zkontroluj její stav." : ""}`;
             } else if (diff === 0) {
               pose = "jde"; title = "Dnes makáš! 🚀";
-              text = `${n > 1 ? `Čekají tě ${n} směny` : "Čeká tě směna"} v\u00a0${where}. Přijde ti zhruba ${money}.`;
+              text = `${counted.length > 1 ? `Čekají tě ${counted.length} směny` : "Čeká tě směna"} v\u00a0${where}. Přijde ti zhruba ${money}.`;
             } else {
               pose = "ukazuje";
               title = diff === 1 ? "Zítra do práce 📅" : `Za ${diff} ${diff < 5 ? "dny" : "dní"} do práce 📅`;
-              text = `${n > 1 ? "Máš tu směny" : "Máš tu směnu"} v\u00a0${where}. Vyděláš si zhruba ${money}.`;
+              text = `${counted.length > 1 ? "Máš tu směny" : "Máš tu směnu"} v\u00a0${where}. Vyděláš si zhruba ${money}.`;
             }
             return <div style={{ margin: "0 -16px 12px" }}><MascotCard pose={pose} title={title} text={text} cut src={src} /></div>;
           })()}
@@ -3218,7 +3488,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
                     {s.note && <p style={{ fontSize: 12, color: C.sub, margin: "3px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.note}</p>}
                   </div>
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: C.ink, margin: 0 }}>{fmtK(pay + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp))} Kč</p>
+                    <p style={{ fontSize: 13, fontWeight: 600, color: s.status === "cancelled" ? C.sub : C.ink, margin: 0, textDecoration: s.status === "cancelled" ? "line-through" : "none", fontVariantNumeric: "tabular-nums" }}>{fmtK(pay + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp))} Kč</p>
                     <ChevronRight size={15} color={C.line} style={{ marginTop: 4 }} />
                   </div>
                 </button>
@@ -3584,8 +3854,8 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
                 <p style={{ fontSize: 12, color: C.sub, margin: "0 0 2px" }}>
                   jídlo / pití: {e.track_consumption === true ? `evidovat · sleva ${Number(e.employee_discount_pct) || 0} %` : "neevidovat"}
                 </p>
-                {e.monthly_limit != null && (
-                  <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>limit: {fmtK(e.monthly_limit)} Kč / měsíc</p>
+                {e.monthly_limit != null && !isLegacyLegalLimit(e.monthly_limit) && (
+                  <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>tvůj limit: {fmtK(e.monthly_limit)} Kč / měsíc</p>
                 )}
               </div>
             </div>
@@ -3750,7 +4020,7 @@ function OnboardingScreen({ session, userId, shiftTypes, refresh, onComplete }) 
   const [rate, setRate] = useState("");
   const [employerId, setEmployerId] = useState(null);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localKey();
   const [shiftDate, setShiftDate] = useState(today);
   const [startTime, setStartTime] = useState("08:00");
   const [endTime, setEndTime] = useState("16:00");
@@ -3829,7 +4099,7 @@ function OnboardingScreen({ session, userId, shiftTypes, refresh, onComplete }) 
         employee_discount_pct: 0,
         icon: "Briefcase",
         icon_color: EMPLOYER_COLORS[0],
-        monthly_limit: employerType === "DPP" ? 12499 : null,
+        monthly_limit: null,
       })
       .select()
       .single();
@@ -4229,7 +4499,7 @@ export default function App() {
   const [selectedShiftType, setSelectedShiftType] = useState(null);
   const [selectedEmployer, setSelectedEmployer] = useState(null);
   const [newShiftDate, setNewShiftDate] = useState(null);
-  const [importMonthKey, setImportMonthKey] = useState(() => new Date().toISOString().slice(0, 7));
+  const [importMonthKey, setImportMonthKey] = useState(() => localKey().slice(0, 7));
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -4568,8 +4838,8 @@ export default function App() {
           .spay-cal-cell > span { align-self: flex-start; }
           .spay-cal-dots { display: none !important; }
           .spay-cal-chips { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-          .spay-cal-chips span { color: #fff; font-size: 10px; font-weight: 700; border-radius: 6px; padding: 2px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-          .spay-cal-chips em { font-style: normal; font-size: 10px; color: var(--sp-sub); }
+          .spay-cal-chips span { font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+          .spay-cal-chips em { font-style: normal; font-size: 11px; color: var(--sp-sub); }
 
           .spay-settings-page > p:first-child { margin-left: 0 !important; margin-top: 26px !important; }
           .spay-settings-grid {
@@ -4605,7 +4875,7 @@ export default function App() {
         )}
       </div>
       <TabBar active={active} setActive={setActive} avatar={avatarId} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} />
-      {sheet === "shift" && <AddShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} initialDate={newShiftDate} onClose={() => { setSheet(null); setNewShiftDate(null); }} onSaved={refresh} />}
+      {sheet === "shift" && <AddShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} shifts={shifts} initialDate={newShiftDate} onClose={() => { setSheet(null); setNewShiftDate(null); }} onSaved={refresh} />}
       {sheet === "editShift" && selectedShift && <EditShiftSheet shift={selectedShift} userId={userId} employers={employers} shiftTypes={shiftTypes} onClose={() => { setSheet(null); setSelectedShift(null); }} onSaved={refresh} />}
       {sheet === "start" && <StartShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} onClose={() => setSheet(null)} onSaved={refresh} />}
       {sheet === "employer" && <AddEmployerSheet userId={userId} employer={selectedEmployer} onClose={() => { setSheet(null); setSelectedEmployer(null); }} onSaved={refresh} />}
