@@ -3,6 +3,7 @@ import { ARTICLES } from "../content/articles";
 import { FAQ } from "../content/faq";
 import { PAGES, PAGES_CSS, PAGE_META, SubPage, PricingPlans } from "./Pages";
 import { visitorPrefix } from "../lib/mascot";
+import { LANG, setLang } from "../lib/i18n";
 import { CalendarClock, Wallet, BriefcaseBusiness, FileSpreadsheet } from "lucide-react";
 
 const css = `
@@ -16,6 +17,9 @@ const css = `
 .lp .hero{background:linear-gradient(180deg,var(--bg),#fff);padding:calc(env(safe-area-inset-top) + 16px) 0 64px}
 .lp header{position:sticky;top:calc(env(safe-area-inset-top) + 12px);z-index:5}
 .lp .nav{background:#fff;border-radius:18px;box-shadow:0 6px 24px rgba(11,42,91,.08);display:flex;align-items:center;padding:10px 12px 10px 16px;gap:8px}
+.lp .lang{display:inline-flex;gap:2px;background:#EEF3FB;padding:3px;border-radius:10px;margin-right:6px}
+.lp .lang button{border:0;background:none;border-radius:8px;padding:6px 9px;font:700 12px Inter,sans-serif;color:#5A6B86;cursor:pointer}
+.lp .lang button.on{background:#fff;color:#0B2A5B;box-shadow:0 1px 3px rgba(11,42,91,.12)}
 .lp .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:21px;letter-spacing:-.5px}
 .lp .logo i{width:32px;height:32px;border-radius:10px;background:var(--bl);color:#fff;font-style:normal;font-size:10px;display:grid;place-items:center;font-weight:800}
 .lp .links{display:flex;gap:26px;margin-left:36px;font-size:15px;font-weight:500;color:var(--gr)}
@@ -447,6 +451,9 @@ export default function Landing({ onLogin, onSignUp }) {
                 {L("o-nas", "O nás")}
               </nav>
               <div className="right">
+                <div className="lang" data-no-i18n role="group" aria-label="Jazyk / Language">
+                  {[["cs", "CZ"], ["sk", "SK"]].map(([l, t]) => <button key={l} type="button" aria-pressed={LANG === l} className={LANG === l ? "on" : ""} onClick={() => LANG !== l && setLang(l)}>{t}</button>)}
+                </div>
                 <button className="btn p top" onClick={onSignUp}>Založit účet zdarma</button>
                 <button className="btn g" onClick={onLogin}>Přihlásit se</button>
               </div>

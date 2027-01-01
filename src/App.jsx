@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIcon, Coins, Trash2, LogOut, X, Play, Square, ChevronRight, Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Copy, Pencil, CircleUserRound, CalendarPlus, Share2, FileText, FileSpreadsheet, Upload, Check } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { localKey, shiftWarnings, isOvernight } from "./lib/shiftRules";
+import { LOCALE, LANG, setLang } from "./lib/i18n";
 import { computeHours, computePay, hoursForShift, payForShift, effectivePauseMin, isLiveShift, liveElapsedLabel, rawDurationLabel, fmtK, fmtH, fmtT, typeLabel } from "./lib/calc";
 import Login from "./components/Login";
 import Landing from "./components/Landing";
@@ -1400,7 +1401,7 @@ function PendingShiftsCard({ items, employers, shiftTypes, onSetStatus, onEdit }
               <div style={{ width: 4, alignSelf: "stretch", borderRadius: 4, background: emp?.icon_color || C.blue }} />
               <button type="button" onClick={() => onEdit(x)} style={{ flex: "1 1 140px", minWidth: 0, border: "none", background: "none", padding: 0, textAlign: "left", cursor: "pointer", fontFamily: FONT }}>
                 <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{emp?.name || "Směna"}</span>
-                <span style={{ display: "block", fontSize: 12, color: C.sub }}>{d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" })} · {fmtT(eff.start_time)}–{fmtT(eff.end_time)}</span>
+                <span style={{ display: "block", fontSize: 12, color: C.sub }}>{d.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "numeric" })} · {fmtT(eff.start_time)}–{fmtT(eff.end_time)}</span>
               </button>
               <div style={{ display: "flex", gap: 6 }}>
                 <button type="button" disabled={!!busy} onClick={() => act([x.id], "worked", x.id)} style={{ border: "none", background: "var(--sp-green-soft)", color: "var(--sp-pos-text)", borderRadius: 10, padding: "8px 10px", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" }}>{busy === x.id ? "…" : "✓ Odpracováno"}</button>
@@ -1429,7 +1430,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
   const [showAllLimits, setShowAllLimits] = useState(false);
 
   const monthDate = new Date(`${monthKey}-01T00:00:00`);
-  const monthLabel = monthDate.toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+  const monthLabel = monthDate.toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
 
   useEffect(() => {
     setTrendYear(monthDate.getFullYear());
@@ -1511,7 +1512,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
     const totals = monthTotalsForKey(key);
     return {
       key,
-      label: d.toLocaleDateString("cs-CZ", { month: "short" }).replace(".", ""),
+      label: d.toLocaleDateString(LOCALE, { month: "short" }).replace(".", ""),
       total: totals.total,
       hours: totals.hours,
     };
@@ -1629,7 +1630,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
           >
             {availableMonths.map((key) => {
               const d = new Date(`${key}-01T00:00:00`);
-              const label = d.toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+              const label = d.toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
               return <option key={key} value={key}>{label}</option>;
             })}
           </select>
@@ -1984,7 +1985,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
               <div style={{ width: 4, alignSelf: "stretch", minHeight: 34, borderRadius: 4, background: emp?.icon_color || C.blue, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontSize: 14, fontWeight: 700, color: C.ink, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{emp?.name || "Směna"}</p>
-                <p style={{ fontSize: 12, color: C.sub, margin: "3px 0 0" }}>{d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" })}{eff ? ` · ${fmtT(eff.start_time)}–${fmtT(eff.end_time)}` : ""}</p>
+                <p style={{ fontSize: 12, color: C.sub, margin: "3px 0 0" }}>{d.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "numeric" })}{eff ? ` · ${fmtT(eff.start_time)}–${fmtT(eff.end_time)}` : ""}</p>
               </div>
               <span className="spay-chip" style={{ fontSize: 12, fontWeight: 700, color: "var(--sp-chip-text)", background: "var(--sp-blue-soft)", borderRadius: 999, padding: "4px 10px", whiteSpace: "nowrap" }}>{when}</span>
             </div>
@@ -2193,7 +2194,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
     return groups;
   };
   const monthTitle = (k) => {
-    const t = new Date(`${k}-01T00:00:00`).toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+    const t = new Date(`${k}-01T00:00:00`).toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
     return t.charAt(0).toUpperCase() + t.slice(1);
   };
 
@@ -2229,7 +2230,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
         >
           <div style={{ width: 42, flexShrink: 0 }}>
             <p style={{ fontSize: 11, color: C.ink, margin: 0, fontWeight: 600, textTransform: "capitalize" }}>
-              {dateObj.toLocaleDateString("cs-CZ", { weekday: "short" })}
+              {dateObj.toLocaleDateString(LOCALE, { weekday: "short" })}
             </p>
             <p style={{ fontSize: 11, color: C.sub, margin: "2px 0 0" }}>
               {dateObj.getDate()}. {dateObj.getMonth() + 1}.
@@ -2456,7 +2457,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{emp.name}</p>
                 <p style={{ fontSize: 12, color: C.sub, margin: "4px 0 0" }}>
-                  {d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" })} · {fmtT(effectiveType.start_time)}–{fmtT(effectiveType.end_time)} · {typeLabel(emp.type)}
+                  {d.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "numeric", year: "numeric" })} · {fmtT(effectiveType.start_time)}–{fmtT(effectiveType.end_time)} · {typeLabel(emp.type)}
                 </p>
               </div>
               <div style={{ textAlign: "right", flexShrink: 0 }}>
@@ -2911,7 +2912,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
       </PrimaryButton>
 
       <p style={{ fontSize: 11, color: C.sub, lineHeight: 1.45, margin: "12px 2px 0" }}>
-        Importované směny se uloží jako odpracované, s pauzou 0 min. Bonus se převezme ze sloupce BONUSY. Dýška ani jídlo/pití se z této tabulky nedají poznat, takže zůstanou 0 Kč.
+        Minulé směny se uloží jako odpracované, budoucí jako plánované, s pauzou 0 min. Bonus se převezme ze sloupce BONUSY. Dýška ani jídlo/pití se z této tabulky nedají poznat, takže zůstanou 0 Kč.
       </p>
     </Sheet>
   );
@@ -2925,7 +2926,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
   const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
-  const monthLabel = cursor.toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
+  const monthLabel = cursor.toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
 
   const firstDay = new Date(year, month, 1);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -3022,7 +3023,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
           - consumptionDeduction(s, emp);
 
         const d = new Date(`${s.shift_date}T00:00:00`);
-        const dateLabel = d.toLocaleDateString("cs-CZ", {
+        const dateLabel = d.toLocaleDateString(LOCALE, {
           weekday: "short",
           day: "numeric",
           month: "numeric",
@@ -3128,7 +3129,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             justify-content:space-between;
           ">
             <span>Vygenerováno v aplikaci Spay</span>
-            <span>${new Date().toLocaleDateString("cs-CZ")}</span>
+            <span>${new Date().toLocaleDateString(LOCALE)}</span>
           </div>
         </div>
       `;
@@ -3263,7 +3264,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
       };
 
       const monthName = cursor
-        .toLocaleDateString("cs-CZ", { month: "long", year: "numeric" })
+        .toLocaleDateString(LOCALE, { month: "long", year: "numeric" })
         .toUpperCase();
 
       usedEmployers.forEach((emp, employerIndex) => {
@@ -3634,7 +3635,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
       <div className="spay-cal-day" style={{ margin: "16px 16px 0" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 8 }}>
           <p style={{ fontSize: 13, fontWeight: 700, color: C.ink, margin: 0 }}>
-            {new Date(`${selectedDate}T00:00:00`).toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long" })}
+            {new Date(`${selectedDate}T00:00:00`).toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" })}
           </p>
           <button
             type="button"
@@ -3755,6 +3756,16 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+function LangSwitch({ dark = false }) {
+  return (
+    <div data-no-i18n role="group" aria-label="Jazyk / Language" style={{ display: "inline-flex", gap: 2, background: dark ? "rgba(255,255,255,0.12)" : "var(--sp-control)", padding: 3, borderRadius: 10 }}>
+      {[["cs", "CZ"], ["sk", "SK"]].map(([l, t]) => (
+        <button key={l} type="button" aria-pressed={LANG === l} onClick={() => LANG !== l && setLang(l)} style={{ border: "none", borderRadius: 8, padding: "5px 10px", fontSize: 12, fontWeight: 700, fontFamily: FONT, cursor: "pointer", background: LANG === l ? C.card : "transparent", color: LANG === l ? C.ink : C.sub, boxShadow: LANG === l ? "0 1px 3px rgba(11,42,91,0.12)" : "none" }}>{t}</button>
+      ))}
     </div>
   );
 }
@@ -4009,6 +4020,11 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
             <div style={{ width: 20, height: 20, borderRadius: "50%", background: "#fff", boxShadow: "0 1px 3px rgba(0,0,0,0.18)" }} />
           </div>
         </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderTop: `0.5px solid ${C.line}` }}>
+          <div style={{ width: 34, height: 34, borderRadius: 11, background: "var(--sp-blue-soft)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 16 }} aria-hidden="true">🌐</div>
+          <p style={{ flex: 1, fontSize: 15, color: C.ink, margin: 0 }}>Jazyk</p>
+          <LangSwitch />
+        </div>
       </GroupedList>
 
       </div>
