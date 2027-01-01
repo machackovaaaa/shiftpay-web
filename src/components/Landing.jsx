@@ -324,7 +324,6 @@ function ArticlesSection({ go, all }) {
   return (
     <section id="poradna" style={{ paddingTop: all ? 40 : 0 }}>
       <div className="wrap">
-        {!all && <div className="eb">Poradna</div>}
         <h2>{nb("Všechno, co potřebuješ vědět o brigádách.")}</h2>
         <p className="sub">{nb("Krátké články o DPP, DPČ, daních a výplatě. Bez paragrafů a lidsky.")}</p>
         <div className="art-grid">
@@ -484,7 +483,6 @@ export default function Landing({ onLogin, onSignUp }) {
 
       <section id="funkce">
         <div className="wrap">
-          <div className="eb">Co Spay umí</div>
           <h2>Všechno o brigádách na jednom místě.</h2>
           <p className="sub">Od zápisu směny až po výkaz pro účetní. Jednoduše a přehledně.</p>
           <div className="feat">
@@ -503,7 +501,6 @@ export default function Landing({ onLogin, onSignUp }) {
             <img className="tel" loading="lazy" decoding="async" src="/landing/telefony.webp" alt="Aplikace Spay v telefonu: přihlášení, načítání a přehled výplaty" />
           </div>
           <div>
-            <div className="eb">Bez instalace</div>
             <h2>Funguje v mobilu i na webu.</h2>
             <p className="sub">Spay otevřeš v prohlížeči a přidáš si ho na plochu jako běžnou appku.</p>
             <ul className="check"><li>Žádné stahování z obchodu</li><li>Data v bezpečí na všech zařízeních</li><li>Tmavý režim pro noční směny</li></ul>
@@ -515,7 +512,6 @@ export default function Landing({ onLogin, onSignUp }) {
 
       <section id="dotazy">
         <div className="wrap">
-          <div className="eb">Časté dotazy</div>
           <h2>Na co se nejčastěji ptáte.</h2>
           <div className="faq">
             {FAQ.map(([q, a]) => (
@@ -528,7 +524,6 @@ export default function Landing({ onLogin, onSignUp }) {
       <section id="ceny" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <div className="price">
-            <div className="eb">Ceník</div>
             <h2>Ceny a předplatné.</h2>
             <p className="sub">Pro studenty zdarma. Ostatní si vyberou měsíční nebo roční předplatné.</p>
             <PricingPlans onSignUp={onSignUp} />

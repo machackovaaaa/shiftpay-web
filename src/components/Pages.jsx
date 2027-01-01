@@ -282,7 +282,6 @@ function FeaturesPage({ onSignUp }) {
             <div className="fb" key={f.eb}>
               <div>
                 <div className="ic"><f.Icon size={36} strokeWidth={1.8} /></div>
-                <div className="eb" style={{ marginTop: 10 }}>{f.eb}</div>
                 <h3>{nb(f.title)}</h3>
                 <p>{nb(f.text)}</p>
               </div>
