@@ -4021,7 +4021,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
           </div>
         </button>
         <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", borderTop: `0.5px solid ${C.line}` }}>
-          <div style={{ width: 34, height: 34, borderRadius: 11, background: C.blue, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }} aria-hidden="true"><Globe size={17} color="#fff" /></div>
+          <div style={{ width: 34, height: 34, borderRadius: 11, background: darkMode ? C.blue : "var(--sp-blue-soft)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }} aria-hidden="true"><Globe size={17} color={darkMode ? "#fff" : C.blue} /></div>
           <p style={{ flex: 1, fontSize: 15, color: C.ink, margin: 0 }}>Jazyk</p>
           <LangSwitch />
         </div>
