@@ -3427,6 +3427,8 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
         </div>
       </div>
 
+      <img className="spay-cal-buddy" src={`/maskot/${MASCOT_PREFIX}lezi.webp`} alt="" aria-hidden="true" width="760" height="410" decoding="async" />
+
       <div className="spay-cal-actions">
       <div style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, overflow: "hidden", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
         {[
@@ -4850,6 +4852,7 @@ export default function App() {
         .spay-mascot-img { animation: spayPop .35s ease-out both; }
         @media (min-width: 1050px) { .spay-toast { bottom: 28px !important; } }
         .spay-row-chip-inline { display: none; }
+        .spay-cal-buddy { display: none; }
         .spay-root input, .spay-root select, .spay-root textarea { min-width: 0; }
         @media (max-width: 480px) {
           .spay-row-chip { display: none !important; }
@@ -4945,6 +4948,11 @@ export default function App() {
           }
           .spay-cal-head { grid-area: head; margin: 26px 0 0 !important; }
           .spay-cal-grid { grid-area: grid; margin: 18px 0 0 !important; padding: 18px 16px 16px !important; }
+          /* Maskot „drží“ kalendář zespodu – jen na počítači */
+          .spay-cal-grid { position: relative; z-index: 1; }
+          .spay-calendar-page { padding-bottom: 380px !important; }
+          .spay-cal-buddy { display: block !important; grid-area: grid; align-self: end; justify-self: start; width: min(640px, 88%); height: auto; margin-left: 5%; transform: translateY(calc(100% - 7px)); z-index: 2; filter: drop-shadow(0 6px 10px rgba(11,42,91,0.12)); pointer-events: none; user-select: none; animation: spayBuddyIn .6s .15s cubic-bezier(.2,.8,.2,1) both; }
+          @keyframes spayBuddyIn { from { opacity: 0; transform: translateY(calc(100% + 10px)); } to { opacity: 1; transform: translateY(calc(100% - 7px)); } }
           .spay-cal-day { grid-area: day; margin: 18px 0 0 !important; }
           .spay-cal-day > div:last-child { margin-left: 0 !important; margin-right: 0 !important; }
           .spay-cal-day .spay-mascot-card { margin: 0 !important; }
