@@ -185,7 +185,7 @@ function MascotCard({ pose, title, text, children, tone = "soft", className = ""
   return (
     <div className={`spay-mascot-card ${className}`} style={{ margin: "14px 16px 0", background: blue ? C.blue : C.card, color: blue ? "#fff" : C.ink, borderRadius: 22, padding: 14, display: "flex", alignItems: "center", gap: 14, boxShadow: blue ? "0 12px 28px rgba(10,111,230,0.22)" : "0 4px 18px rgba(11,42,91,0.05)" }}>
       <div className="spay-mascot-img" style={{ width: 92, height: 104, borderRadius: 18, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", flexShrink: 0 }}>
-        <img decoding="async" src={`/maskot/${cut ? "cut/" : ""}${MASCOT_PREFIX}${pose}.webp`} alt="" style={cut ? { width: "100%", height: "auto", display: "block", padding: "10px 8px 0", boxSizing: "border-box" } : { width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+        <img decoding="async" src={`/maskot/${cut ? "cut/" : ""}${MASCOT_PREFIX}${pose}.webp`} alt="" style={cut ? { width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "8px 6px 4px", boxSizing: "border-box", display: "block" } : { width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 16, fontWeight: 800, margin: 0, letterSpacing: "-0.01em" }}>{title}</p>
@@ -476,7 +476,7 @@ function StartShiftSheet({ userId, employers, shiftTypes, onClose, onSaved }) {
     <Sheet title="Spustit směnu" onClose={onClose}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, background: "var(--sp-blue-soft)", borderRadius: 18, padding: 10, marginBottom: 16 }}>
         <div style={{ width: 56, height: 56, borderRadius: 14, overflow: "hidden", background: "var(--sp-mascot-bg, #E9F2FD)", flexShrink: 0 }}>
-          <img src={`/maskot/${MASCOT_PREFIX}jde.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+          <img src={`/maskot/${MASCOT_PREFIX}jde.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box" }} />
         </div>
         <p style={{ fontSize: 14, fontWeight: 600, color: C.ink, margin: 0, lineHeight: 1.4 }}>Hodně štěstí na směně! Až skončíš, stačí kliknout na Ukončit.</p>
       </div>
@@ -521,7 +521,7 @@ function LiveShiftBanner({ shift, employer, shiftType, onStop }) {
     <div className="spay-live-banner" style={{ background: C.blue, color: "#fff", borderRadius: 22, padding: 14, margin: "12px 16px 0", display: "flex", alignItems: "center", gap: 12, maxWidth: 520, marginLeft: "auto", marginRight: "auto", boxShadow: "0 12px 28px rgba(10,111,230,0.28)" }}>
       <style>{`@keyframes spayPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}`}</style>
       <div style={{ width: 52, height: 52, borderRadius: 16, overflow: "hidden", background: "var(--sp-mascot-bg, #E9F2FD)", flexShrink: 0 }}>
-        <img src={`/maskot/${MASCOT_PREFIX}jde.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+        <img src={`/maskot/${MASCOT_PREFIX}jde.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 12, margin: "0 0 2px", display: "flex", alignItems: "center", gap: 6, opacity: 0.92, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -1597,7 +1597,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         {nextShifts.length === 0 ? (
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
             <div style={{ width: 66, height: 76, borderRadius: 14, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", flexShrink: 0 }}>
-              <img decoding="async" src={`/maskot/${MASCOT_PREFIX}sedi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+              <img decoding="async" src={`/maskot/${MASCOT_PREFIX}sedi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box" }} />
             </div>
             <p style={{ fontSize: 13, color: C.sub, margin: 0, lineHeight: 1.45 }}>Zatím nemáš nic naplánováno. Přidej si další směnu a bude tady.</p>
           </div>
@@ -3582,7 +3582,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
         <div style={{ margin: "12px 16px 0", background: "var(--sp-red-soft)", borderRadius: 18, padding: 16 }}>
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
             <div style={{ width: 64, height: 72, borderRadius: 14, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", flexShrink: 0 }}>
-              <img src={`/maskot/${MASCOT_PREFIX}smutny.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+              <img src={`/maskot/${MASCOT_PREFIX}smutny.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box" }} />
             </div>
             <div>
               <p style={{ fontSize: 15, fontWeight: 800, color: C.ink, margin: 0 }}>Opravdu odcházíš?</p>
@@ -3636,7 +3636,7 @@ function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live }) 
       {!live && <button onClick={onStart} style={{ marginTop: 8, border: `1.5px solid ${C.line}`, borderRadius: 15, background: C.card, color: C.blue, padding: "11px 0", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><Play size={14} fill={C.blue} /> Spustit stopky</button>}
       <div style={{ flex: 1, minHeight: 16 }} />
       <div className="spay-sidenav-buddy" style={{ background: "var(--sp-blue-soft)", borderRadius: 20, padding: "0 0 14px", overflow: "hidden", textAlign: "center" }}>
-        <img key={buddy[0]} decoding="async" src={`/maskot/${MASCOT_PREFIX}${buddy[0]}.webp`} alt="" style={{ width: "100%", height: 170, objectFit: "cover", objectPosition: "top", display: "block", animation: "spayPop .35s ease-out" }} />
+        <img key={buddy[0]} decoding="async" src={`/maskot/${MASCOT_PREFIX}${buddy[0]}.webp`} alt="" style={{ width: "100%", height: 170, objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box", display: "block", animation: "spayPop .35s ease-out" }} />
         <p style={{ fontSize: 15, fontWeight: 800, color: C.ink, margin: "8px 12px 0" }}>{buddy[1]}</p>
         <p style={{ fontSize: 12, color: C.sub, margin: "4px 14px 0", lineHeight: 1.4 }}>{buddy[2]}</p>
       </div>
@@ -4304,7 +4304,7 @@ export default function App() {
       <div style={{ ...themeVars, minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: FONT, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
         <div style={{ width: "100%", maxWidth: 380, textAlign: "center" }}>
           <div style={{ width: 150, height: 170, borderRadius: 26, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", margin: "0 auto" }}>
-            <img src={`/maskot/${visitorPrefix()}nevi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+            <img src={`/maskot/${visitorPrefix()}nevi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box" }} />
           </div>
           <p style={{ fontSize: 26, fontWeight: 800, margin: "22px 0 8px", letterSpacing: "-0.02em" }}>Odkaz už neplatí</p>
           <p style={{ fontSize: 15, color: C.sub, lineHeight: 1.5, margin: "0 0 22px" }}>Odkaz pro změnu hesla vypršel nebo už byl použitý. Některé pracovní e-maily odkazy předem otevírají kvůli kontrole bezpečnosti. Pošli si nový a otevři ho hned po doručení.</p>

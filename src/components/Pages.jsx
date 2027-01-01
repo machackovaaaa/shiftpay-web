@@ -17,9 +17,9 @@ export const PAGES_CSS = `
 .lp .phero .lead{margin-bottom:0}
 .lp .phero .pm{justify-self:end}
 .lp .mc{width:340px;max-width:100%;height:420px;overflow:hidden}
-.lp .mc img{width:100%;height:auto;display:block}
+.lp .mc img{width:100%;height:100%;object-fit:contain;object-position:center bottom;display:block}
 .lp .fi.mascot{background:none;height:420px}
-.lp .fi .mc img{max-height:none;max-width:100%;width:100%}
+.lp .fi .mc img{max-height:none;max-width:100%;width:100%;height:100%}
 .lp .more{display:inline-block;margin-top:22px;color:var(--bl);font-weight:700;text-decoration:none}
 .lp .calc{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
 .lp .calc .box{background:var(--bg);border-radius:24px;padding:26px}

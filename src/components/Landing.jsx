@@ -32,7 +32,7 @@ const css = `
 .lp .dot{width:8px;height:8px;border-radius:50%;background:#1DB954;flex-shrink:0}
 .lp .stage{position:relative;height:500px}
 .lp .blob{position:absolute;left:30px;top:20px;width:400px;height:460px;border-radius:40px;background:#E6EFFC;overflow:hidden}
-.lp .blob img{width:100%;height:100%;object-fit:cover;object-position:top}
+.lp .blob img{width:100%;height:100%;object-fit:contain;object-position:center bottom;padding:14px 10px 8px;box-sizing:border-box}
 .lp .card{position:absolute;right:0;background:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(11,42,91,.12);padding:14px 16px;width:250px}
 .lp .card small{display:block;font-size:11px;letter-spacing:.08em;font-weight:700;color:var(--gr);text-transform:uppercase}
 .lp .card .v{font-size:24px;font-weight:800;margin-top:4px}
