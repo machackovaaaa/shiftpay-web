@@ -4950,9 +4950,9 @@ export default function App() {
           .spay-cal-grid { grid-area: grid; margin: 18px 0 0 !important; padding: 18px 16px 16px !important; }
           /* Maskot „drží“ kalendář zespodu – jen na počítači */
           .spay-cal-grid { position: relative; z-index: 1; }
-          .spay-calendar-page { padding-bottom: 380px !important; }
-          .spay-cal-buddy { display: block !important; grid-area: grid; align-self: end; justify-self: start; width: min(640px, 88%); height: auto; margin-left: 5%; transform: translateY(calc(100% - 7px)); z-index: 2; filter: drop-shadow(0 6px 10px rgba(11,42,91,0.12)); pointer-events: none; user-select: none; animation: spayBuddyIn .6s .15s cubic-bezier(.2,.8,.2,1) both; }
-          @keyframes spayBuddyIn { from { opacity: 0; transform: translateY(calc(100% + 10px)); } to { opacity: 1; transform: translateY(calc(100% - 7px)); } }
+          .spay-calendar-page { padding-bottom: 410px !important; }
+          .spay-cal-buddy { display: block !important; grid-area: grid; align-self: end; justify-self: start; width: min(640px, 88%); height: auto; margin-left: 5%; transform: translateY(calc(100% + 34px)); z-index: 2; filter: drop-shadow(0 6px 10px rgba(11,42,91,0.12)); pointer-events: none; user-select: none; animation: spayBuddyIn .6s .15s cubic-bezier(.2,.8,.2,1) both; }
+          @keyframes spayBuddyIn { from { opacity: 0; transform: translateY(calc(100% + 10px)); } to { opacity: 1; transform: translateY(calc(100% + 34px)); } }
           .spay-cal-day { grid-area: day; margin: 18px 0 0 !important; }
           .spay-cal-day > div:last-child { margin-left: 0 !important; margin-right: 0 !important; }
           .spay-cal-day .spay-mascot-card { margin: 0 !important; }
