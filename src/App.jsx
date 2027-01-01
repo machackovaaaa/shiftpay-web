@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
-import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIcon, Coins, Trash2, LogOut, X, Play, Square, ChevronRight, Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Copy, Pencil, CircleUserRound, Share2, FileText, FileSpreadsheet, Upload, Check } from "lucide-react";
+import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIcon, Coins, Trash2, LogOut, X, Play, Square, ChevronRight, Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Copy, Pencil, CircleUserRound, CalendarPlus, Share2, FileText, FileSpreadsheet, Upload, Check } from "lucide-react";
 import { supabase } from "./lib/supabase";
 import { localKey, shiftWarnings, isOvernight } from "./lib/shiftRules";
 import { computeHours, computePay, hoursForShift, payForShift, effectivePauseMin, isLiveShift, liveElapsedLabel, rawDurationLabel, fmtK, fmtH, fmtT, typeLabel } from "./lib/calc";
@@ -419,7 +419,20 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
   const [showNote, setShowNote] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  // Opakované směny
+  const weekdayOf = (key) => { const d = new Date(`${key}T00:00:00`); return (d.getDay() + 6) % 7; }; // 0 = Po
+  const [repeat, setRepeat] = useState(false);
+  const [repeatDays, setRepeatDays] = useState(() => [weekdayOf(initialDate || today)]);
+  const [repeatUntil, setRepeatUntil] = useState(() => { const d = new Date(`${initialDate || today}T00:00:00`); d.setDate(d.getDate() + 27); return localKey(d); });
   const employer = employers.find((e) => e.id === employerId);
+  const repeatDates = React.useMemo(() => {
+    if (!repeat || !date || !repeatUntil || repeatUntil < date) return [];
+    const out = []; const d = new Date(`${date}T00:00:00`); const end = new Date(`${repeatUntil}T00:00:00`);
+    while (d <= end && out.length < 120) { if (repeatDays.includes((d.getDay() + 6) % 7)) out.push(localKey(d)); d.setDate(d.getDate() + 1); }
+    return out;
+  }, [repeat, date, repeatUntil, repeatDays]);
+  const takenDates = React.useMemo(() => new Set(shifts.filter((x) => x.employer_id === employerId && x.status !== "cancelled").map((x) => x.shift_date)), [shifts, employerId]);
+  const newRepeatDates = repeatDates.filter((d) => !takenDates.has(d));
 
   // Poslední zapsaná směna (podle data) pro „Zopakovat poslední směnu“
   const lastShift = React.useMemo(() => {
@@ -479,31 +492,35 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
       setError("Nejdřív je potřeba mít v Nastavení alespoň jeden typ směny.");
       return;
     }
+    if (repeat && newRepeatDates.length === 0) {
+      setError("Ve vybraném období nevychází žádný nový den. Zkontroluj dny v týdnu a datum „do“.");
+      return;
+    }
     setSaving(true);
-    const { error: err } = await supabase.from("shifts").insert({
+    const row = (d) => ({
       user_id: userId,
       employer_id: employerId,
       shift_type_id: baseType.id,
-      shift_date: date,
+      shift_date: d,
       tip: employer?.track_tips !== false ? Number(tip) || 0 : 0,
       bonus: employer?.track_bonus !== false ? Number(bonus) || 0 : 0,
       consumption_amount: employer?.track_consumption === true ? Number(consumptionAmount) || 0 : 0,
       pause_override_min: Number(pauseMin) || 0,
-      status,
+      status: repeat ? (d > today ? "planned" : status) : status,
       note: note.trim() || null,
       custom_start_time: startTime,
       custom_end_time: endTime,
       custom_surcharge_pct: Number(surcharge) || 0,
     });
+    const { error: err } = await supabase.from("shifts").insert(repeat ? newRepeatDates.map(row) : row(date));
     setSaving(false);
     if (err) {
       setError(friendlyError(err));
       return;
     }
-    onSaved("added");
+    onSaved(repeat ? "added_many" : "added", repeat ? newRepeatDates.length : 1);
     onClose();
   };
-
   if (employers.length === 0) {
     return (
       <Sheet title="Přidat směnu" onClose={onClose}>
@@ -523,7 +540,7 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
     <Sheet
       title="Přidat směnu"
       onClose={onClose}
-      footer={<ShiftFooter hours={status === "cancelled" ? 0 : previewHours} total={previewTotal} surcharge={Number(surcharge) || 0} overnight={isOvernight(startTime, endTime)} onSave={submit} saving={saving} label={saving ? "Ukládám…" : "Uložit směnu"} />}
+      footer={<ShiftFooter hours={status === "cancelled" ? 0 : previewHours} total={previewTotal} surcharge={Number(surcharge) || 0} overnight={isOvernight(startTime, endTime)} onSave={submit} saving={saving} label={saving ? "Ukládám…" : repeat && newRepeatDates.length > 1 ? `Uložit ${newRepeatDates.length} ${newRepeatDates.length < 5 ? "směny" : "směn"}` : "Uložit směnu"} />}
     >
       {lastShift && (
         <button type="button" onClick={repeatLast} className="spay-repeat-btn" style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, border: `1.5px dashed ${C.line}`, background: C.card, borderRadius: 14, padding: "10px 12px", margin: "0 0 14px", cursor: "pointer", fontFamily: FONT, textAlign: "left" }}>
@@ -580,7 +597,36 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
         </Field>
       </div>
 
-      <WarningList items={warnings} />
+      <WarningList items={repeat ? warnings.filter((w) => !w.includes("budoucnu")) : warnings} />
+
+      <div style={{ background: C.card, border: `1.5px solid ${repeat ? C.blue : C.line}`, borderRadius: 14, padding: "12px", margin: "0 0 16px" }}>
+        <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, cursor: "pointer" }}>
+          <span>
+            <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: C.ink }}>Opakovat směnu</span>
+            <span style={{ display: "block", fontSize: 12, color: C.sub }}>Třeba každé úterý a{"\u00a0"}čtvrtek až do konce měsíce</span>
+          </span>
+          <input type="checkbox" checked={repeat} onChange={(e) => setRepeat(e.target.checked)} style={{ width: 20, height: 20, accentColor: C.blue, flexShrink: 0 }} />
+        </label>
+        {repeat && (
+          <div style={{ marginTop: 12 }}>
+            <div role="group" aria-label="Dny v týdnu" style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4 }}>
+              {["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].map((d, idx) => {
+                const on = repeatDays.includes(idx);
+                return <button key={d} type="button" aria-pressed={on} onClick={() => setRepeatDays((v) => on ? v.filter((x) => x !== idx) : [...v, idx])} style={{ height: 36, borderRadius: 10, border: `1.5px solid ${on ? C.blue : C.line}`, background: on ? C.blue : "transparent", color: on ? "#fff" : C.ink, fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>{d}</button>;
+              })}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
+              <label htmlFor="repeat-until" style={{ fontSize: 13, fontWeight: 600, color: C.ink, whiteSpace: "nowrap" }}>Opakovat do</label>
+              <input id="repeat-until" type="date" min={date} value={repeatUntil} onChange={(e) => setRepeatUntil(e.target.value)} style={{ ...inputStyle, padding: "9px 12px", fontSize: 14 }} />
+            </div>
+            <p style={{ fontSize: 12, color: newRepeatDates.length ? C.sub : "var(--sp-warn-text)", margin: "8px 0 0", lineHeight: 1.4 }}>
+              {newRepeatDates.length
+                ? `Vytvoří se ${newRepeatDates.length} ${newRepeatDates.length === 1 ? "směna" : newRepeatDates.length < 5 ? "směny" : "směn"}${repeatDates.length > newRepeatDates.length ? ` (${repeatDates.length - newRepeatDates.length} ${repeatDates.length - newRepeatDates.length === 1 ? "den přeskočím, už tam směnu máš" : "dny přeskočím, už tam směny máš"})` : ""}. Budoucí budou plánované.`
+                : "Ve vybraném období nevychází žádný nový den."}
+            </p>
+          </div>
+        )}
+      </div>
 
       {showExtras && (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -1289,7 +1335,7 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
   );
 }
 
-function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpenSettings }) {
+function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpenSettings, goalSlot }) {
   const now = new Date();
   const currentMonthKey = localKey(now).slice(0, 7);
 
@@ -1539,6 +1585,10 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         else if (monthKey === currentMonthKey) m = ["skace", "Paráda, makáš!", `Tento měsíc už máš ${n}\u00a0${pl(n, "směnu", "směny", "směn")}. Naplánuj si další.`];
         else m = ["skace", "Hezký měsíc!", `Odpracováno ${n}\u00a0${pl(n, "směna", "směny", "směn")} za ${fmtK(workedTotals.total)} Kč.`];
         return <div className="spay-overview-mascot"><MascotCard pose={m[0]} title={m[1]} text={m[2]} /></div>;
+      })()}
+      {goalSlot && <div className="spay-goal-mobile" style={{ margin: "14px 16px 0" }}>{goalSlot}</div>}
+      {(() => {
+        return null;
       })()}
 
       <div className="spay-overview-summary" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "var(--sp-shadow)" }}>
@@ -3303,6 +3353,34 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
     }
   };
 
+  // Export plánovaných směn do kalendáře (Google, Apple, Outlook) – soubor .ics s připomínkou
+  const exportIcs = () => {
+    const todayK = localKey();
+    const items = shifts.filter((x) => x.status === "planned" && x.shift_date >= todayK && !isLiveShift(x)).sort((a, b) => a.shift_date.localeCompare(b.shift_date));
+    if (!items.length) { window.alert("Nemáš žádné plánované směny, které by šlo přidat do kalendáře."); return; }
+    const pad = (n) => String(n).padStart(2, "0");
+    const stamp = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+    const esc = (t) => String(t || "").replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Spay//CS", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Směny Spay"];
+    items.forEach((x) => {
+      const emp = employers.find((e) => e.id === x.employer_id);
+      const st = shiftTypes.find((t) => t.id === x.shift_type_id);
+      const eff = st ? resolvedShiftType(x, st) : fallbackShiftType(x);
+      const [sh, sm] = fmtT(eff.start_time).split(":").map(Number);
+      const [eh, em] = fmtT(eff.end_time).split(":").map(Number);
+      const start = new Date(`${x.shift_date}T00:00:00`); start.setHours(sh, sm);
+      const end = new Date(`${x.shift_date}T00:00:00`); end.setHours(eh, em);
+      if (end <= start) end.setDate(end.getDate() + 1);
+      lines.push("BEGIN:VEVENT", `UID:${x.id}@spay-cz.vercel.app`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+        `SUMMARY:${esc(`Směna – ${emp?.name || "Brigáda"}`)}`, ...(x.note ? [`DESCRIPTION:${esc(x.note)}`] : []),
+        "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(`Za hodinu máš směnu – ${emp?.name || "Brigáda"}`)}`, "TRIGGER:-PT60M", "END:VALARM", "END:VEVENT");
+    });
+    lines.push("END:VCALENDAR");
+    const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "smeny-spay.ics"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
   const goMonth = (delta) => {
     const next = new Date(year, month + delta, 1);
     setCursor(next);
@@ -3436,6 +3514,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
           { label: "Export PDF", sub: "Přehled směn za měsíc", Icon: FileText, onClick: exportSchedule },
           { label: "Pracovní výkaz (.xlsx)", sub: "Pro zaměstnavatele nebo účetní", Icon: FileSpreadsheet, onClick: exportWorkReport },
           { label: "Import směn", sub: "Z Google Sheets nebo Excelu", Icon: Upload, onClick: () => onImportShifts(monthKey) },
+          { label: "Přidat do kalendáře v telefonu", sub: "Plánované směny s připomínkou hodinu předem", Icon: CalendarPlus, onClick: exportIcs },
         ].map(({ label, sub, Icon, onClick }, i) => (
           <button key={label} type="button" onClick={onClick} style={{ width: "100%", border: "none", borderTop: i ? `0.5px solid ${C.line}` : "none", background: "none", display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", cursor: "pointer", textAlign: "left", fontFamily: FONT }}>
             <span style={{ width: 36, height: 36, borderRadius: 12, background: "var(--sp-blue-soft)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Icon size={18} color={C.blue} /></span>
@@ -3987,7 +4066,105 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   );
 }
 
-function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live, onLogout }) {
+// ——— Na co šetřím (cíl uložený v profilu uživatele, bez změny databáze) ———
+const GOAL_EMOJIS = ["✈️", "📱", "🎮", "👟", "🎓", "🚗", "🎁", "🏖️", "💻", "🎧", "🐶", "💰"];
+function shiftEarned(s, employers, shiftTypes) {
+  const emp = employers.find((e) => e.id === s.employer_id);
+  const st = shiftTypes.find((t) => t.id === s.shift_type_id);
+  if (!emp || !st) return 0;
+  const eff = resolvedShiftType(s, st);
+  return payForShift(s, emp, eff) + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp);
+}
+function goalStats(goal, shifts, employers, shiftTypes) {
+  if (!goal?.amount) return null;
+  const worked = shifts.filter((s) => (s.status || "worked") === "worked" && !isLiveShift(s));
+  const saved = worked.filter((s) => s.shift_date >= (goal.from || "0000-00-00")).reduce((sum, s) => sum + shiftEarned(s, employers, shiftTypes), 0);
+  const since = new Date(); since.setDate(since.getDate() - 90); const sinceKey = localKey(since);
+  const recent = worked.filter((s) => s.shift_date >= sinceKey).map((s) => shiftEarned(s, employers, shiftTypes)).filter((v) => v > 0);
+  const avg = recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : 0;
+  const left = Math.max(0, goal.amount - saved);
+  return { saved, left, pct: Math.min(100, (saved / goal.amount) * 100), shiftsLeft: avg > 0 ? Math.ceil(left / avg) : null, done: saved >= goal.amount };
+}
+function GoalCard({ goal, stats, onEdit }) {
+  if (!goal?.amount) {
+    return (
+      <button type="button" onClick={onEdit} className="spay-goal-card spay-goal-empty" style={{ width: "100%", border: `1.5px dashed ${C.line}`, background: "transparent", borderRadius: 18, padding: "14px", textAlign: "left", cursor: "pointer", fontFamily: FONT }}>
+        <span style={{ display: "block", fontSize: 22 }}>🎯</span>
+        <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: C.ink, marginTop: 4 }}>Na co šetříš?</span>
+        <span style={{ display: "block", fontSize: 12, color: C.sub, marginTop: 2, lineHeight: 1.4 }}>Nastav si cíl a{"\u00a0"}Spay ti ukáže, kolik směn ti ještě chybí.</span>
+      </button>
+    );
+  }
+  const s = stats || { saved: 0, left: goal.amount, pct: 0, shiftsLeft: null, done: false };
+  return (
+    <button type="button" onClick={onEdit} className="spay-goal-card" aria-label={`Cíl ${goal.name}: ${fmtK(s.saved)} z ${fmtK(goal.amount)} Kč. Upravit cíl`} style={{ width: "100%", border: "none", background: s.done ? "var(--sp-green-soft)" : C.card, boxShadow: "var(--sp-shadow)", borderRadius: 18, padding: "14px", textAlign: "left", cursor: "pointer", fontFamily: FONT, position: "relative", overflow: "hidden" }}>
+      <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <span aria-hidden="true" style={{ width: 38, height: 38, borderRadius: 12, background: "var(--sp-blue-soft)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, flexShrink: 0 }}>{goal.emoji || "🎯"}</span>
+        <span style={{ minWidth: 0 }}>
+          <span style={{ display: "block", fontSize: 11, fontWeight: 700, color: C.sub, textTransform: "uppercase", letterSpacing: "0.05em" }}>{s.done ? "Cíl splněn 🎉" : "Šetřím na"}</span>
+          <span style={{ display: "block", fontSize: 15, fontWeight: 800, color: C.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{goal.name || "Můj cíl"}</span>
+        </span>
+      </span>
+      <span style={{ display: "block", height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 12 }}>
+        <span className="spay-bar-fill" style={{ display: "block", width: `${Math.max(3, s.pct)}%`, height: "100%", borderRadius: 5, background: s.done ? "var(--sp-pos-text)" : C.blue }} />
+      </span>
+      <span style={{ display: "flex", justifyContent: "space-between", gap: 8, marginTop: 7, fontSize: 12, color: C.sub, fontVariantNumeric: "tabular-nums" }}>
+        <span><b style={{ color: C.ink }}><CountUp value={s.saved} /></b> / {fmtK(goal.amount)}{"\u00a0"}Kč</span>
+        <span>{Math.round(s.pct)}{"\u00a0"}%</span>
+      </span>
+      {!s.done && (
+        <span style={{ display: "block", marginTop: 6, fontSize: 12, color: C.ink, lineHeight: 1.4 }}>
+          Zbývá {fmtK(s.left)}{"\u00a0"}Kč{s.shiftsLeft ? <> · to je asi <b>{s.shiftsLeft}{"\u00a0"}{s.shiftsLeft === 1 ? "směna" : s.shiftsLeft < 5 ? "směny" : "směn"}</b></> : null}
+        </span>
+      )}
+    </button>
+  );
+}
+function GoalSheet({ goal, onClose, onSave }) {
+  const [name, setName] = useState(goal?.name || "");
+  const [emoji, setEmoji] = useState(goal?.emoji || "✈️");
+  const [amount, setAmount] = useState(goal?.amount ? String(goal.amount) : "");
+  const [from, setFrom] = useState(goal?.from || localKey(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const save = async (value) => {
+    if (value && (!name.trim() || !(Number(amount) > 0))) { setError("Vyplň, na co šetříš, a\u00a0cílovou částku."); return; }
+    setSaving(true); setError("");
+    const err = await onSave(value);
+    setSaving(false);
+    if (err) setError(friendlyError(err)); else onClose();
+  };
+  return (
+    <Sheet title={goal?.amount ? "Upravit cíl" : "Nový cíl"} onClose={onClose}
+      footer={<button onClick={() => save({ name: name.trim(), emoji, amount: Math.round(Number(amount)), from })} disabled={saving} style={{ width: "100%", background: saving ? C.line : C.blue, color: saving ? C.sub : "#fff", border: "none", borderRadius: 15, padding: "15px 0", fontSize: 16, fontWeight: 700, fontFamily: FONT, cursor: "pointer", boxShadow: "0 10px 22px rgba(10,111,230,0.25)" }}>{saving ? "Ukládám…" : "Uložit cíl"}</button>}>
+      <Field label="Na co šetříš?">
+        <input style={inputStyle} value={name} maxLength={40} placeholder="Např. dovolená na Kypru" onChange={(e) => setName(e.target.value)} />
+      </Field>
+      <Field label="Ikonka">
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6 }}>
+          {GOAL_EMOJIS.map((e) => (
+            <button key={e} type="button" aria-pressed={emoji === e} aria-label={`Ikonka ${e}`} onClick={() => setEmoji(e)} style={{ height: 44, borderRadius: 12, border: `1.5px solid ${emoji === e ? C.blue : C.line}`, background: emoji === e ? "var(--sp-blue-soft)" : C.card, fontSize: 20, cursor: "pointer" }}>{e}</button>
+          ))}
+        </div>
+      </Field>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 8 }}>
+        <Field label="Cílová částka (Kč)">
+          <input type="number" min="1" inputMode="numeric" style={inputStyle} value={amount} placeholder="15000" onChange={(e) => setAmount(e.target.value)} />
+        </Field>
+        <Field label="Počítat od">
+          <input type="date" style={inputStyle} value={from} onChange={(e) => setFrom(e.target.value)} />
+        </Field>
+      </div>
+      <p style={{ fontSize: 12, color: C.sub, margin: "-6px 0 12px", lineHeight: 1.45 }}>Započítá se všechno, co od tohoto dne vyděláš na odpracovaných směnách, včetně dýška a{"\u00a0"}bonusů.</p>
+      <ErrorText>{error}</ErrorText>
+      {goal?.amount > 0 && (
+        <button type="button" onClick={() => save(null)} disabled={saving} style={{ border: "none", background: "none", color: C.sub, fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer", textDecoration: "underline", padding: "4px 0" }}>Zrušit cíl</button>
+      )}
+    </Sheet>
+  );
+}
+
+function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live, onLogout, goalSlot }) {
   const items = [
     { id: "overview", label: "Přehled", Icon: Home },
     { id: "shifts", label: "Směny", Icon: Clock },
@@ -4019,6 +4196,7 @@ function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live, on
       </nav>
       <button onClick={onAdd} style={{ marginTop: 18, border: "none", borderRadius: 15, background: C.blue, color: "#fff", padding: "13px 0", fontSize: 15, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 7, boxShadow: "0 10px 24px rgba(10,111,230,0.3)" }}><Plus size={18} strokeWidth={2.6} /> Přidat směnu</button>
       {!live && <button onClick={onStart} style={{ marginTop: 8, border: `1.5px solid ${C.line}`, borderRadius: 15, background: C.card, color: C.blue, padding: "11px 0", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 7 }}><Play size={14} fill={C.blue} /> Spustit stopky</button>}
+      {goalSlot && <div style={{ marginTop: 22 }}>{goalSlot}</div>}
       <div style={{ flex: 1, minHeight: 16 }} />
       <div className="spay-sidenav-buddy" style={{ background: "var(--sp-blue-soft)", borderRadius: 20, padding: "0 0 14px", overflow: "hidden", textAlign: "center" }}>
         <img key={buddy[0]} decoding="async" src={`/maskot/${MASCOT_PREFIX}${buddy[0]}.webp`} alt="" style={{ width: "100%", height: 170, objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box", display: "block", animation: "spayPop .35s ease-out" }} />
@@ -4584,7 +4762,18 @@ export default function App() {
     toastTimer.current = setTimeout(() => setToast(null), 2600);
   }, []);
   const SAVED_TEXT = { added: "Směna uložena", saved: "Změny uloženy", duplicated: "Směna zkopírována na další den", deleted: "Směna smazána" };
-  const afterShiftSaved = async (kind) => { await refresh(); if (SAVED_TEXT[kind]) notify(SAVED_TEXT[kind]); };
+  const saveGoal = async (value) => {
+    let result = await supabase.auth.updateUser({ data: { saving_goal: value } });
+    if (result.error) {
+      const refreshed = await supabase.auth.refreshSession();
+      if (!refreshed.error) result = await supabase.auth.updateUser({ data: { saving_goal: value } });
+    }
+    if (result.error) return result.error;
+    if (result.data?.user) setSession((prev) => prev ? { ...prev, user: result.data.user } : prev);
+    notify(value ? "Cíl uložen" : "Cíl zrušen");
+    return null;
+  };
+  const afterShiftSaved = async (kind, count) => { await refresh(); if (kind === "added_many") notify(`Uloženo ${count} ${count === 1 ? "směna" : count < 5 ? "směny" : "směn"}`); else if (SAVED_TEXT[kind]) notify(SAVED_TEXT[kind]); };
   const [selectedShift, setSelectedShift] = useState(null);
   const [selectedShiftType, setSelectedShiftType] = useState(null);
   const [selectedEmployer, setSelectedEmployer] = useState(null);
@@ -4694,6 +4883,9 @@ export default function App() {
   const avatarId = session?.user?.user_metadata?.avatar || defaultAvatar();
   MASCOT_PREFIX = avatarId.startsWith("h_") ? "h_" : "";
   const { employers, shiftTypes, shifts, loading, refresh } = useShiftPayData(userId);
+  const savingGoal = session?.user?.user_metadata?.saving_goal || null;
+  const goalInfo = React.useMemo(() => goalStats(savingGoal, shifts, employers, shiftTypes), [savingGoal, shifts, employers, shiftTypes]);
+  const goalCard = <GoalCard goal={savingGoal} stats={goalInfo} onEdit={() => setSheet("goal")} />;
   const liveShift = shifts.find((s) => isLiveShift(s));
   const liveEmployer = liveShift ? employers.find((e) => e.id === liveShift.employer_id) : null;
   const liveShiftType = liveShift ? shiftTypes.find((t) => t.id === liveShift.shift_type_id) : null;
@@ -4853,6 +5045,8 @@ export default function App() {
         @media (min-width: 1050px) { .spay-toast { bottom: 28px !important; } }
         .spay-row-chip-inline { display: none; }
         .spay-cal-buddy { display: none; }
+        @media (min-width: 1050px) { .spay-goal-mobile { display: none !important; } }
+        .spay-goal-card:hover { filter: brightness(0.985); }
         .spay-root input, .spay-root select, .spay-root textarea { min-width: 0; }
         @media (max-width: 480px) {
           .spay-row-chip { display: none !important; }
@@ -4984,14 +5178,14 @@ export default function App() {
         }
       `}</style>
       <TopBrandBar />
-      <SideNav active={active} setActive={setActive} avatar={avatarId} userName={userName} live={!!liveShift} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} onLogout={() => supabase.auth.signOut()} />
+      <SideNav active={active} setActive={setActive} avatar={avatarId} userName={userName} live={!!liveShift} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} onLogout={() => supabase.auth.signOut()} goalSlot={goalCard} />
       {liveShift && <LiveShiftBanner shift={liveShift} employer={liveEmployer} shiftType={liveShiftType} onStop={stopLiveShift} />}
       <div style={{ flex: 1 }}>
         {loading ? (
           <div style={{ position: "fixed", inset: 0, zIndex: 40 }}><SplashScreen themeVars={themeVars} /></div>
         ) : (
           <>
-            {active === "overview" && <OverviewScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} avatar={avatarId} onOpenSettings={() => setActive("settings")} />}
+            {active === "overview" && <OverviewScreen goalSlot={goalCard} employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} avatar={avatarId} onOpenSettings={() => setActive("settings")} />}
             {active === "shifts" && <ShiftsScreen notify={notify} employers={employers} shiftTypes={shiftTypes} shifts={shifts} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} onEdit={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} refresh={refresh} onOpenSettings={() => setActive("settings")} />}
             {active === "calendar" && <CalendarScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} onEdit={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} onAddShift={(date) => { setNewShiftDate(date); setSheet("shift"); }} onImportShifts={(key) => { setImportMonthKey(key); setSheet("importShifts"); }} onOpenSettings={() => setActive("settings")} />}
             {active === "settings" && <SettingsScreen employers={employers} shiftTypes={shiftTypes} onAddShiftType={() => { setSelectedShiftType(null); setSheet("shiftType"); }} onEditShiftType={(shiftType) => { setSelectedShiftType(shiftType); setSheet("shiftType"); }} onAddEmployer={() => { setSelectedEmployer(null); setSheet("employer"); }} onEditEmployer={(employer) => { setSelectedEmployer(employer); setSheet("employer"); }} onLogout={() => supabase.auth.signOut()} refresh={refresh} session={session} onProfileUpdated={(user) => setSession((prev) => prev ? { ...prev, user } : prev)} darkMode={darkMode} onToggleDarkMode={() => setDarkMode((value) => !value)} />}
@@ -5005,6 +5199,7 @@ export default function App() {
       {sheet === "employer" && <AddEmployerSheet userId={userId} employer={selectedEmployer} onClose={() => { setSheet(null); setSelectedEmployer(null); }} onSaved={refresh} />}
       {sheet === "shiftType" && <AddShiftTypeSheet userId={userId} shiftType={selectedShiftType} onClose={() => { setSheet(null); setSelectedShiftType(null); }} onSaved={refresh} />}
       {sheet === "importShifts" && <ImportShiftsSheet userId={userId} employers={employers} shiftTypes={shiftTypes} shifts={shifts} initialMonthKey={importMonthKey} onClose={() => setSheet(null)} onSaved={refresh} />}
+      {sheet === "goal" && <GoalSheet goal={savingGoal} onClose={() => setSheet(null)} onSave={saveGoal} />}
       <Toast toast={toast} />
     </div>
   );
