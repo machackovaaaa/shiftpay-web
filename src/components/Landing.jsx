@@ -324,9 +324,9 @@ function ArticlesSection({ go, all }) {
   return (
     <section id="poradna" style={{ paddingTop: all ? 40 : 0 }}>
       <div className="wrap">
-        <div className="eb">Poradna</div>
-        <h2>{nb("Provedeme tě světem brigád.")}</h2>
-        <p className="sub">{nb("Praktické články o DPP, DPČ, daních a výplatě. Srozumitelně a bez paragrafů.")}</p>
+        {!all && <div className="eb">Poradna</div>}
+        <h2>{nb("Všechno, co potřebuješ vědět o brigádách.")}</h2>
+        <p className="sub">{nb("Krátké články o DPP, DPČ, daních a výplatě. Bez paragrafů a lidsky.")}</p>
         <div className="art-grid">
           <button className="art-big" onClick={() => go(`clanek/${first.slug}`)}>
             <img loading="lazy" decoding="async" src={`/clanky/${first.slug}.webp`} alt="" />
@@ -372,7 +372,7 @@ function routeMeta(route) {
   if (PAGE_META[route]) return { ...PAGE_META[route], url: `${SITE}/${route}` };
   if (route === "podminky") return { title: "Podmínky používání | Spay", description: "Podmínky používání aplikace Spay pro evidenci směn a výplaty.", url: `${SITE}/podminky` };
   if (route === "soukromi") return { title: "Ochrana osobních údajů | Spay", description: "Jaké údaje Spay ukládá, proč a kdo nám s tím pomáhá.", url: `${SITE}/soukromi` };
-  return { title: "Spay – směny a výplata v klidu", description: "Zapiš směnu za pár vteřin a hned víš, kolik ti přijde. Spay hlídá limity DPP i DPČ, dýška i bonusy.", url: `${SITE}/` };
+  return { title: "Spay – směny a výplata v klidu", description: "Zapiš směnu za pár vteřin a hned vidíš, kolik ti přijde. Dýška, bonusy i limity DPP a DPČ pohlídá Spay za tebe.", url: `${SITE}/` };
 }
 
 export default function Landing({ onLogin, onSignUp }) {
@@ -463,12 +463,12 @@ export default function Landing({ onLogin, onSignUp }) {
           {!article && !legal && !page && (<div className="hgrid">
             <div>
               <h1>Směny,<br />výplata a limity. <span>Konečně v klidu.</span></h1>
-              <p className="lead">Zapiš směnu za pár vteřin a hned víš, kolik ti přijde.<br />Spay hlídá limity DPP i DPČ, dýška i bonusy.</p>
+              <p className="lead">Zapiš směnu za pár vteřin a hned vidíš, kolik ti přijde.<br />Dýška, bonusy i limity DPP a DPČ pohlídá Spay za tebe.</p>
               <div className="cta">
                 <button className="btn p" onClick={onSignUp}>Začít zdarma</button>
                 <a href="#funkce" className="btn o" style={{ textDecoration: "none" }}>Jak to funguje</a>
               </div>
-              <div className="trust"><span className="dot" /><span><b>Prvních 250 uživatelů</b> má Spay Plus navždy zdarma</span></div>
+              <div className="trust"><span className="dot" /><span><b>Prvních 250 uživatelů</b> dostane Spay Plus navždy zdarma</span></div>
             </div>
             <div className="stage">
               <div className="blob"><img src={`/maskot/${visitorPrefix()}hero_ukazuje.webp`} alt="Ambasador Spay" /></div>
@@ -485,12 +485,12 @@ export default function Landing({ onLogin, onSignUp }) {
       <section id="funkce">
         <div className="wrap">
           <div className="eb">Co Spay umí</div>
-          <h2>Všechno k brigádě na jednom místě.</h2>
-          <p className="sub">Od zápisu směny po export pro účetní. Jednoduše, přehledně a v klidu.</p>
+          <h2>Všechno o brigádách na jednom místě.</h2>
+          <p className="sub">Od zápisu směny až po výkaz pro účetní. Jednoduše a přehledně.</p>
           <div className="feat">
             <div className="f"><div className="n"><CalendarClock size={34} strokeWidth={1.8} /></div><h3>Směny</h3><p>Zápis za pár vteřin, kalendář a vlastní typy směn.</p></div>
-            <div className="f"><div className="n"><Wallet size={34} strokeWidth={1.8} /></div><h3>Peníze</h3><p>Výdělek v reálném čase vč. dýšek, bonusů a jídla.</p></div>
-            <div className="f"><div className="n"><BriefcaseBusiness size={34} strokeWidth={1.8} /></div><h3>Práce</h3><p>Víc brigád najednou a hlídání limitů DPP/DPČ.</p></div>
+            <div className="f"><div className="n"><Wallet size={34} strokeWidth={1.8} /></div><h3>Peníze</h3><p>Vidíš, kolik máš vyděláno, včetně dýška, bonusů a jídla.</p></div>
+            <div className="f"><div className="n"><BriefcaseBusiness size={34} strokeWidth={1.8} /></div><h3>Práce</h3><p>Víc brigád najednou a limity DPP i DPČ pod kontrolou.</p></div>
             <div className="f"><div className="n"><FileSpreadsheet size={34} strokeWidth={1.8} /></div><h3>Data</h3><p>Export do PDF a Excelu, import z Google Sheets.</p></div>
           </div>
           {L("funkce", "Všechny funkce →", "more")}
@@ -505,8 +505,8 @@ export default function Landing({ onLogin, onSignUp }) {
           <div>
             <div className="eb">Bez instalace</div>
             <h2>Funguje v mobilu i na webu.</h2>
-            <p className="sub">Spay je webová aplikace – otevřeš ji v prohlížeči a přidáš si ji na plochu jako appku.</p>
-            <ul className="check"><li>Žádné stahování z obchodu</li><li>Data v bezpečí a synchronizovaná</li><li>Tmavý režim pro noční směny</li></ul>
+            <p className="sub">Spay otevřeš v prohlížeči a přidáš si ho na plochu jako běžnou appku.</p>
+            <ul className="check"><li>Žádné stahování z obchodu</li><li>Data v bezpečí na všech zařízeních</li><li>Tmavý režim pro noční směny</li></ul>
           </div>
         </div>
       </section>
@@ -516,7 +516,7 @@ export default function Landing({ onLogin, onSignUp }) {
       <section id="dotazy">
         <div className="wrap">
           <div className="eb">Časté dotazy</div>
-          <h2>Na co se nás ptáte.</h2>
+          <h2>Na co se nejčastěji ptáte.</h2>
           <div className="faq">
             {FAQ.map(([q, a]) => (
               <details key={q}><summary>{nb(q)}</summary><p>{nb(a)}</p></details>
@@ -530,7 +530,7 @@ export default function Landing({ onLogin, onSignUp }) {
           <div className="price">
             <div className="eb">Ceník</div>
             <h2>Ceny a předplatné.</h2>
-            <p className="sub">Studenti zdarma, ostatní si vyberou měsíční nebo roční placení.</p>
+            <p className="sub">Pro studenty zdarma. Ostatní si vyberou měsíční nebo roční předplatné.</p>
             <PricingPlans onSignUp={onSignUp} />
             {L("cenik", "Porovnání a dotazy k ceně →", "more")}
           </div>

@@ -64,7 +64,11 @@ export const PAGES_CSS = `
 .lp table.cmp td.y{color:var(--bl);font-weight:800}
 .lp table.cmp td.n{color:#B7C4D8}
 .lp .vals{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:28px}
-.lp .team{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin-top:28px;max-width:760px}
+.lp .team{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;margin:28px auto 0;max-width:760px}
+.lp .ctr-h{text-align:center;font-size:30px;margin:48px 0 0}
+.lp .outro{display:table;margin:32px auto 0;text-align:left}
+.lp .outro p{font-size:17px;line-height:1.65;color:#2B3E5C;margin:0 0 10px}
+@media (min-width:901px){.lp .outro p{white-space:nowrap}}
 .lp .tm{background:var(--bg);border-radius:22px;padding:24px;display:flex;gap:16px;align-items:center}
 .lp .tm .av{width:64px;height:64px;border-radius:50%;background:var(--bl);color:#fff;display:grid;place-items:center;font-weight:800;font-size:24px;flex-shrink:0}
 .lp .cbig{background:var(--bl);color:#fff;border-radius:28px;padding:34px;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
@@ -78,7 +82,6 @@ function PageHero({ eb, title, lead, pose }) {
     <div className="phero">
       <div className="wrap">
         <div>
-          <div className="eb">{eb}</div>
           <h1>{nb(title)}</h1>
           {lead && <p className="lead">{nb(lead)}</p>}
         </div>
@@ -131,7 +134,7 @@ export function PricingPlans({ onSignUp }) {
           <button className="btn o" onClick={onSignUp}>Brzy · zatím zdarma</button>
         </div>
       </div>
-      <div className="strip">{nb("Prvních 250 uživatelů má Spay Plus navždy zdarma – odměna za důvěru.")}</div>
+      <div className="strip">{nb("Prvních 250 uživatelů dostane Spay Plus navždy zdarma jako poděkování.")}</div>
     </>
   );
 }
@@ -169,7 +172,7 @@ function CalculatorPage({ go, onSignUp }) {
   const tipPod = r.pojisteni && r.g - r.hranice < 2500 && pod.net > r.net;
   return (
     <>
-      <PageHero eb="Kalkulačka DPP a DPČ 2027" title="Kolik ti z brigády opravdu přijde?" lead="Zadej hrubou měsíční odměnu a hned uvidíš čistou částku, odvody i daň. Počítáme podle pravidel pro rok 2027 (a 2026 pro srovnání)." pose="ukazuje" />
+      <PageHero eb="Kalkulačka DPP a DPČ 2027" title="Kolik ti z brigády opravdu přijde?" lead="Zadej, kolik máš dostat hrubého, a hned uvidíš, kolik ti přijde na účet. Počítáme podle pravidel pro rok 2027, pro srovnání i 2026." pose="ukazuje" />
       <section style={{ paddingTop: 30 }}>
         <div className="wrap calc">
           <div className="box">
@@ -238,7 +241,7 @@ function CalculatorPage({ go, onSignUp }) {
 function PoradnaPage({ go, onSignUp }) {
   return (
     <>
-      <PageHero eb="Poradna" title="Provedeme tě světem brigád." lead="Praktické články o DPP, DPČ, daních a výplatě. Srozumitelně a bez paragrafů." pose="sedi" />
+      <PageHero eb="Poradna" title="Všechno, co potřebuješ vědět o brigádách." lead="Krátké články o DPP, DPČ, daních a výplatě. Bez paragrafů a lidsky." pose="sedi" />
       <section style={{ paddingTop: 20 }}>
         <div className="wrap">
           <div className="agrid">
@@ -262,17 +265,17 @@ function PoradnaPage({ go, onSignUp }) {
 
 // ---------- Funkce ----------
 const FEATURES = [
-  { Icon: Wallet, eb: "Přehled", title: "Víš, kolik ti přijde. Ještě před výplatou.", text: "Spay sečte odpracované i naplánované směny a ukáže odhad výplaty do konce měsíce – včetně dýšek, bonusů a strženého jídla.", app: "app_prehled", alt: "Přehled výplaty v aplikaci Spay" },
-  { Icon: CalendarClock, eb: "Směny a kalendář", title: "Zápis za pár vteřin.", text: "Vyber brigádu a typ směny, zbytek dopočítá Spay. V kalendáři vidíš celý měsíc a rozvrh pošleš jako obrázek nebo PDF.", app: "app_kalendar", alt: "Kalendář směn v aplikaci Spay" },
-  { Icon: Timer, eb: "Stopky", title: "Spusť směnu jedním klepnutím.", text: "Až přijdeš do práce, zapni stopky. Spay počítá čas i výdělek naživo a po skončení směnu sám zapíše.", app: "app_smeny", alt: "Seznam směn a spuštění stopek v aplikaci Spay" },
-  { Icon: ShieldCheck, eb: "Limity podle zákona", title: "Hlídá DPP i DPČ za tebe.", text: "U DPP hranici odvodů a 300 hodin ročně, u DPČ průměr 20 hodin týdně. Když se blížíš k limitu, karta zoranžoví.", app: "app_limity", alt: "Limity DPP a DPČ v aplikaci Spay" },
-  { Icon: BriefcaseBusiness, eb: "Víc brigád", title: "Kavárna, bar i kancelář najednou.", text: "Každý zaměstnavatel má vlastní sazbu, typ smlouvy, barvu a ikonu. Přehled ukáže, kolik ti která brigáda vydělala.", app: "app_zamestnavatel", alt: "Přidání zaměstnavatele v aplikaci Spay" },
-  { Icon: FileSpreadsheet, eb: "Data", title: "Export pro účetní, import ze Sheets.", text: "Pracovní výkaz stáhneš do Excelu, rozvrh do PDF. Starší směny naimportuješ z Google Sheets nebo Excelu.", app: "app_export", alt: "PDF rozvrh směn z aplikace Spay" },
+  { Icon: Wallet, eb: "Přehled", title: "Víš, kolik ti přijde, ještě před výplatou.", text: "Spay sečte odpracované i naplánované směny a spočítá, kolik ti přijde na konci měsíce. Počítá i s dýškem, bonusy a strženým jídlem.", app: "app_prehled", alt: "Přehled výplaty v aplikaci Spay" },
+  { Icon: CalendarClock, eb: "Směny a kalendář", title: "Zápis za pár vteřin.", text: "Vybereš brigádu a typ směny, zbytek dopočítá Spay. V kalendáři vidíš celý měsíc a rozvrh pošleš jako obrázek nebo PDF.", app: "app_kalendar", alt: "Kalendář směn v aplikaci Spay" },
+  { Icon: Timer, eb: "Stopky", title: "Spusť směnu jedním klepnutím.", text: "V práci zapneš stopky, Spay počítá čas i výdělek a po konci směnu sám zapíše.", app: "app_smeny", alt: "Seznam směn a spuštění stopek v aplikaci Spay" },
+  { Icon: ShieldCheck, eb: "Limity podle zákona", title: "Limity DPP a DPČ hlídá za tebe.", text: "U DPP hlídá hranici odvodů a 300 hodin za rok, u DPČ průměr 20 hodin týdně. Když se blížíš k limitu, karta zoranžoví.", app: "app_limity", alt: "Limity DPP a DPČ v aplikaci Spay" },
+  { Icon: BriefcaseBusiness, eb: "Víc brigád", title: "Kavárna, bar i kancelář zároveň.", text: "Každý zaměstnavatel má vlastní sazbu, typ smlouvy, barvu a ikonu. Přehled ukáže, kolik ti která brigáda vydělala.", app: "app_zamestnavatel", alt: "Přidání zaměstnavatele v aplikaci Spay" },
+  { Icon: FileSpreadsheet, eb: "Data", title: "Výkaz pro účetní a import z tabulky.", text: "Pracovní výkaz stáhneš do Excelu, rozvrh do PDF. Starší směny naimportuješ z Google Sheets nebo Excelu.", app: "app_export", alt: "PDF rozvrh směn z aplikace Spay" },
 ];
 function FeaturesPage({ onSignUp }) {
   return (
     <>
-      <PageHero eb="Funkce" title="Všechno k brigádě na jednom místě." lead="Od zápisu směny po export pro účetní. Podívej se, co všechno Spay umí." pose="skace" />
+      <PageHero eb="Funkce" title="Všechno o brigádách na jednom místě." lead="Od zápisu směny po export pro účetní. Podívej se, co všechno Spay umí." pose="skace" />
       <section style={{ paddingTop: 20 }}>
         <div className="wrap">
           {FEATURES.map((f) => (
@@ -337,33 +340,33 @@ function PricingPage({ onSignUp }) {
 function AboutPage({ go }) {
   return (
     <>
-      <PageHero eb="O nás" title="Spay vzniklo z vlastních brigád." lead="Jsme Nikol a Karolína. Obě chodíme na brigády a nebavilo nás počítat výplatu v poznámkách a hlídat limit DPP v Excelu. Tak jsme si udělaly appku." pose="mava" />
+      <PageHero eb="O nás" title="Spay vzniklo z vlastních brigád." lead="Jsme Nikol a Karolína. Obě chodíme na brigády a už nás nebavilo počítat výplatu v poznámkách a hlídat limit DPP v Excelu. Tak jsme si udělaly vlastní appku." pose="mava" />
       <section style={{ paddingTop: 20 }}>
         <div className="wrap prose">
           <h2>Proč Spay</h2>
           <p>{nb("Každá brigáda platí jinak, jinou sazbou a v jiný den. Dýška, bonusy, stržené jídlo a k tomu limity DPP a DPČ – snadno se stane, že nevíš, kolik ti vlastně přijde, nebo omylem přetáhneš hranici pro odvody.")}</p>
-          <p>{nb("Spay to dává dohromady na jednom místě. Hravě, přehledně a tak, aby zápis směny zabral pár vteřin.")}</p>
-          <h2>Co je pro nás důležité</h2>
+          <p>{nb("Spay to všechno spojí na jednom místě. Přehledně, s nadhledem a tak, aby zápis směny zabral pár vteřin.")}</p>
         </div>
         <div className="wrap">
+          <h2 className="ctr-h">Co je pro nás důležité</h2>
           <div className="vals">
             <div className="f"><div className="n"><Sparkles size={34} strokeWidth={1.8} /></div><h3>Jednoduchost</h3><p>{nb("Žádné tabulky a paragrafy. Jen to, co potřebuješ vědět.")}</p></div>
             <div className="f"><div className="n"><Heart size={34} strokeWidth={1.8} /></div><h3>Hravost</h3><p>{nb("Brigády jsou dost práce. Appka má být radost, ne administrativa.")}</p></div>
             <div className="f"><div className="n"><Lock size={34} strokeWidth={1.8} /></div><h3>Soukromí</h3><p>{nb("Tvoje směny vidíš jen ty. Data neprodáváme a účet smažeš jedním klepnutím.")}</p></div>
           </div>
         </div>
-        <div className="wrap prose">
-          <h2>Kdo za Spay stojí</h2>
-        </div>
         <div className="wrap">
+          <h2 className="ctr-h">Kdo za Spay stojí</h2>
           <div className="team">
             <div className="tm"><div className="av">N</div><div><b style={{ fontSize: 18 }}>Nikol</b><p style={{ margin: "4px 0 0", color: "var(--gr)" }}>Spoluautorka Spay</p></div></div>
             <div className="tm"><div className="av">K</div><div><b style={{ fontSize: 18 }}>Karolína</b><p style={{ margin: "4px 0 0", color: "var(--gr)" }}>Spoluautorka Spay</p></div></div>
           </div>
         </div>
-        <div className="wrap prose">
-          <p style={{ marginTop: 28 }}>{nb("Spay je náš školní projekt. Chceme ho ale dělat tak, aby opravdu pomáhal – proto nám napiš, co ti chybí.")}</p>
+        <div className="wrap">
+          <div className="outro">
+          <p>{nb("Spay je náš školní projekt, ale chceme, aby opravdu pomáhal. Napiš nám, co ti v něm chybí.")}</p>
           <a className="more" href="/kontakt" onClick={(e) => { e.preventDefault(); go("kontakt"); }}>Napiš nám →</a>
+          </div>
         </div>
       </section>
     </>
@@ -405,7 +408,7 @@ export function SubPage({ page, go, onSignUp }) {
 export const PAGE_META = {
   funkce: { title: "Funkce aplikace Spay – směny, výplata a limity DPP", description: "Odhad výplaty, zápis směn, stopky, hlídání limitů DPP a DPČ, víc brigád najednou a export do PDF a Excelu." },
   kalkulacka: { title: "Kalkulačka DPP a DPČ 2027 – čistá odměna a odvody | Spay", description: "Spočítej si čistou odměnu z DPP a DPČ pro rok 2027: odvody, daň, sleva na poplatníka i na studenta." },
-  poradna: { title: "Poradna pro brigádníky – DPP, DPČ, daně | Spay", description: "Praktické články o DPP, DPČ, daních a výplatě. Srozumitelně a bez paragrafů." },
+  poradna: { title: "Poradna pro brigádníky – DPP, DPČ, daně | Spay", description: "Krátké články o DPP, DPČ, daních a výplatě. Bez paragrafů a lidsky." },
   cenik: { title: "Ceník – Spay je pro studenty zdarma", description: "Studenti zdarma, Spay Plus pro ostatní za 99 Kč měsíčně nebo 990 Kč ročně. Prvních 250 uživatelů navždy zdarma." },
   "o-nas": { title: "O nás – kdo stojí za Spay", description: "Spay je školní projekt Nikol a Karolíny – appka pro brigádníky, která vznikla z vlastních zkušeností." },
   kontakt: { title: "Kontakt | Spay", description: "Napiš nám na info@spay.cz – dotazy, nápady i nahlášení chyby." },
