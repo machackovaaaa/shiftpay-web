@@ -190,18 +190,32 @@ function WarningList({ items }) {
     </div>
   );
 }
-function StatusSegment({ value, onChange }) {
+function StatusSegment({ value, onChange, disabled = [], hint = "" }) {
   return (
-    <div style={{ display: "flex", gap: 6, background: "var(--sp-control)", padding: 4, borderRadius: 14 }}>
-      {SHIFT_STATUSES.map((st) => {
-        const on = value === st.id;
-        return (
-          <button key={st.id} type="button" onClick={() => onChange(st.id)} aria-pressed={on} style={{ flex: 1, border: "none", borderRadius: 10, padding: "9px 4px", fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: "pointer", background: on ? C.card : "transparent", color: on ? (st.text || st.color) : C.sub, boxShadow: on ? "0 1px 4px rgba(11,42,91,0.12)" : "none" }}>{st.label}</button>
-        );
-      })}
-    </div>
+    <>
+      <div style={{ display: "flex", gap: 6, background: "var(--sp-control)", padding: 4, borderRadius: 14 }}>
+        {SHIFT_STATUSES.map((st) => {
+          const on = value === st.id;
+          const off = disabled.includes(st.id);
+          return (
+            <button key={st.id} type="button" disabled={off} title={off ? hint : undefined} onClick={() => onChange(st.id)} aria-pressed={on} style={{ flex: 1, border: "none", borderRadius: 10, padding: "9px 4px", fontSize: 13, fontWeight: on ? 700 : 500, fontFamily: FONT, cursor: off ? "not-allowed" : "pointer", background: on ? C.card : "transparent", color: on ? (st.text || st.color) : C.sub, opacity: off && !on ? 0.4 : 1, boxShadow: on ? "0 1px 4px rgba(11,42,91,0.12)" : "none" }}>{st.label}</button>
+          );
+        })}
+      </div>
+      {disabled.length > 0 && hint && <p style={{ fontSize: 12, color: C.sub, margin: "6px 0 0" }}>{hint}</p>}
+    </>
   );
 }
+// Skončila už směna? (konec přes půlnoc = další den)
+function shiftHasEnded(date, startTime, endTime, now = new Date()) {
+  if (!date) return false;
+  const toMin = (t) => { const m = String(t || "").match(/^(\d{1,2}):(\d{2})/); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; };
+  const end = new Date(`${date}T00:00:00`);
+  const a = toMin(startTime), b = toMin(endTime);
+  end.setMinutes(b + (b <= a ? 1440 : 0));
+  return end.getTime() <= now.getTime();
+}
+const NOT_YET_HINT = "Odpracovaná jde zvolit až po konci směny.";
 function ShiftFooter({ hours, total, surcharge, overnight, onSave, saving, label }) {
   return (
     <>
@@ -413,7 +427,7 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
   const [consumptionAmount, setConsumptionAmount] = useState("");
   const [pauseMin, setPauseMin] = useState(30);
   const [surcharge, setSurcharge] = useState(0);
-  const [status, setStatus] = useState((initialDate || today) > today ? "planned" : "worked");
+  const [status, setStatus] = useState(() => shiftHasEnded(initialDate || today, "08:00", "16:00") ? "worked" : "planned");
   const [statusTouched, setStatusTouched] = useState(false);
   const [note, setNote] = useState("");
   const [showNote, setShowNote] = useState(false);
@@ -446,7 +460,7 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
 
   const changeDate = (v) => {
     setDate(v);
-    if (!statusTouched && v) setStatus(v > today ? "planned" : "worked");
+    if (!statusTouched && v) setStatus(shiftHasEnded(v, startTime, endTime) ? "worked" : "planned");
   };
   const pickType = (t) => {
     setTypeId(t.id);
@@ -482,6 +496,9 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
     - (employer?.track_consumption === true ? consumptionDeduction({ consumption_amount: consumptionAmount }, employer) : 0);
   const previewTotal = status === "cancelled" ? 0 : previewPay + extras;
   const warnings = shiftWarnings({ date, status, startTime, endTime, pauseMin });
+  const ended = shiftHasEnded(date, startTime, endTime);
+  // Neproběhlá směna nemůže být odpracovaná – přepni na plánovanou
+  useEffect(() => { if (!repeat && !ended && status === "worked") setStatus("planned"); }, [ended, repeat]);
 
   const submit = async () => {
     if (!date || !employerId || !startTime || !endTime) {
@@ -490,6 +507,10 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
     }
     if (!baseType?.id) {
       setError("Nejdřív je potřeba mít v Nastavení alespoň jeden typ směny.");
+      return;
+    }
+    if (!repeat && status === "worked" && !ended) {
+      setError("Směna ještě neproběhla – ulož ji jako plánovanou.");
       return;
     }
     if (repeat && newRepeatDates.length === 0) {
@@ -506,7 +527,7 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
       bonus: employer?.track_bonus !== false ? Number(bonus) || 0 : 0,
       consumption_amount: employer?.track_consumption === true ? Number(consumptionAmount) || 0 : 0,
       pause_override_min: Number(pauseMin) || 0,
-      status: repeat ? (d > today ? "planned" : status) : status,
+      status: repeat ? (status === "worked" && !shiftHasEnded(d, startTime, endTime) ? "planned" : status) : status,
       note: note.trim() || null,
       custom_start_time: startTime,
       custom_end_time: endTime,
@@ -565,7 +586,7 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
       </Field>
 
       <Field label="Stav směny">
-        <StatusSegment value={status} onChange={(v) => { setStatus(v); setStatusTouched(true); }} />
+        <StatusSegment value={status} onChange={(v) => { setStatus(v); setStatusTouched(true); }} disabled={!repeat && !ended ? ["worked"] : []} hint={NOT_YET_HINT} />
       </Field>
 
       {shiftTypes.length > 0 && (
@@ -1156,10 +1177,15 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
   const previewPay = employer && previewType ? payForShift({ pause_override_min: effectivePause }, employer, previewType) : 0;
   const previewTotal = status === "cancelled" ? 0 : previewPay + (Number(tip) || 0) + (Number(bonus) || 0) - (employer?.track_consumption === true ? consumptionDeduction({ consumption_amount: consumptionAmount }, employer) : 0);
   const warnings = shiftWarnings({ date, status, startTime, endTime, pauseMin: effectivePause });
+  const ended = shiftHasEnded(date, startTime, endTime);
 
   const save = async () => {
     if (!date || !employerId || !shiftTypeId) {
       setError("Vyplň datum, zaměstnavatele a typ směny.");
+      return;
+    }
+    if (status === "worked" && !ended) {
+      setError("Směna ještě neproběhla – přepni ji na plánovanou.");
       return;
     }
     setSaving(true);
@@ -1300,7 +1326,7 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
       )}
 
       <Field label="Stav směny">
-        <StatusSegment value={status} onChange={setStatus} />
+        <StatusSegment value={status} onChange={setStatus} disabled={!ended ? ["worked"] : []} hint={NOT_YET_HINT} />
       </Field>
 
       <Field label="Poznámka (nepovinné)">
@@ -1507,6 +1533,9 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
   const pendingShifts = shifts
     .filter((s) => s.status === "planned" && !isLiveShift(s) && s.shift_date <= todayStr && shiftEndDate(s, shiftTypes.find((t) => t.id === s.shift_type_id)).getTime() <= nowTs)
     .sort((a, b) => a.shift_date.localeCompare(b.shift_date));
+  const futureWorked = shifts
+    .filter((s) => (s.status || "worked") === "worked" && !isLiveShift(s) && !s.started_at && s.shift_date >= todayStr && !shiftHasEnded(s.shift_date, ...(() => { const st = shiftTypes.find((t) => t.id === s.shift_type_id); const eff = st ? resolvedShiftType(s, st) : fallbackShiftType(s); return [eff.start_time, eff.end_time]; })()))
+    .sort((a, b) => a.shift_date.localeCompare(b.shift_date));
   const nextShifts = shifts
     .filter((s) => s.status === "planned" && s.shift_date >= todayStr && !isLiveShift(s))
     .sort((a, b) => (a.shift_date + (a.start_time || "")).localeCompare(b.shift_date + (b.start_time || "")))
@@ -1581,7 +1610,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
   );
 
   return (
-    <div className={`spay-overview${pendingShifts.length && onSetStatus ? " has-pending" : ""}`} style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
+    <div className={`spay-overview${(pendingShifts.length || futureWorked.length) && onSetStatus ? " has-pending" : ""}`} style={{ maxWidth: 560, margin: "0 auto", paddingBottom: 40 }}>
       <div className="spay-overview-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, margin: "14px 18px 0" }}>
         <div>
           <p style={{ fontSize: 36, fontWeight: 700, color: C.ink, margin: 0, letterSpacing: "-0.035em", lineHeight: 1.05 }}>Přehled</p>
@@ -1610,6 +1639,14 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
       </div>
 
       {onSetStatus && <PendingShiftsCard items={pendingShifts} employers={employers} shiftTypes={shiftTypes} onSetStatus={onSetStatus} onEdit={onEditShift} />}
+      {onSetStatus && futureWorked.length > 0 && (
+        <div className="spay-overview-fixfuture" role="status" style={{ margin: "14px 16px 0", background: "var(--sp-orange-soft)", borderRadius: 18, padding: "12px 14px", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <p style={{ flex: "1 1 220px", margin: 0, fontSize: 13, color: "var(--sp-warn-text)", lineHeight: 1.45 }}>
+            ⚠️ {futureWorked.length === 1 ? "1 směna v\u00a0budoucnu je" : `${futureWorked.length} ${futureWorked.length < 5 ? "směny" : "směn"} v\u00a0budoucnu ${futureWorked.length < 5 ? "jsou" : "je"}`} označen{futureWorked.length === 1 ? "á" : futureWorked.length < 5 ? "é" : "o"} jako odpracovan{futureWorked.length === 1 ? "á" : futureWorked.length < 5 ? "é" : "ých"} a{"\u00a0"}počítá se do výdělku.
+          </p>
+          <button type="button" onClick={() => onSetStatus(futureWorked.map((x) => x.id), "planned")} style={{ border: "none", background: C.card, color: C.ink, borderRadius: 12, padding: "9px 12px", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" }}>Přepnout na plánované</button>
+        </div>
+      )}
 
       <div className="spay-overview-forecast" style={{
         margin: "22px 16px 0",
@@ -2740,7 +2777,7 @@ function ImportShiftsSheet({ userId, employers, shiftTypes, shifts, initialMonth
       bonus: row.bonus || 0,
       consumption_amount: 0,
       pause_override_min: 0,
-      status: "worked",
+      status: shiftHasEnded(row.shiftDate, row.start, row.end) ? "worked" : "planned",
       note: "Importováno z Google Sheets",
       custom_start_time: row.start,
       custom_end_time: row.end,
@@ -4837,7 +4874,7 @@ export default function App() {
     const { error } = await supabase.from("shifts").update({ status }).in("id", ids);
     await refresh();
     if (error) notify("Nepodařilo se uložit, zkus to znovu", "err");
-    else notify(status === "worked" ? (ids.length > 1 ? `Potvrzeno ${ids.length} ${ids.length < 5 ? "směny" : "směn"}` : "Směna započítána") : "Směna označena jako zrušená");
+    else notify(status === "worked" ? (ids.length > 1 ? `Potvrzeno ${ids.length} ${ids.length < 5 ? "směny" : "směn"}` : "Směna započítána") : status === "planned" ? "Přepnuto na plánované" : "Směna označena jako zrušená");
   };
   const afterShiftSaved = async (kind, count) => { await refresh(); if (kind === "added_many") notify(`Uloženo ${count} ${count === 1 ? "směna" : count < 5 ? "směny" : "směn"}`); else if (SAVED_TEXT[kind]) notify(SAVED_TEXT[kind]); };
   const [selectedShift, setSelectedShift] = useState(null);
@@ -5174,12 +5211,14 @@ export default function App() {
             grid-template-areas:
               "header header header"
               "pending pending pending"
+              "fixfuture fixfuture fixfuture"
               "forecast forecast mascot"
               "summary trends upcoming"
               "summary trends limit";
-            grid-template-rows: auto auto auto min-content 1fr;
+            grid-template-rows: auto auto auto auto min-content 1fr;
           }
           .spay-overview-pending { grid-area: pending; }
+          .spay-overview-fixfuture { grid-area: fixfuture; }
           .spay-overview > * { margin: 0 !important; }
           .spay-overview-header { grid-area: header; margin-top: 26px !important; }
           .spay-overview-header > div:first-child > p:first-child { font-size: 44px !important; }
