@@ -29,6 +29,10 @@ export const PAGES_CSS = `
 .lp .seg button.on{background:var(--bl);color:#fff}
 .lp .calc input[type=number]{width:100%;box-sizing:border-box;border:1.5px solid #D5E3F8;border-radius:14px;padding:14px;font:700 22px 'Inter',sans-serif;color:var(--nv);background:#fff;margin-bottom:18px}
 .lp .tg{display:flex;align-items:center;gap:10px;font-size:15px;margin:10px 0;cursor:pointer}
+.lp .calc .hx{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lp .calc .hx input[type=number]{margin-bottom:10px}
+.lp .calc .hxr{margin:0 0 18px;font-size:15px;color:var(--gr)}
+.lp .calc .hxr b{color:var(--nv)}
 .lp .tg input{width:20px;height:20px;accent-color:#0A6FE6}
 .lp .res{background:var(--bl);color:#fff;border-radius:24px;padding:26px}
 .lp .res .big{font-size:46px;font-weight:800;letter-spacing:-1px;margin:4px 0 14px}
@@ -153,9 +157,14 @@ function CalculatorPage({ go, onSignUp }) {
   const [type, setType] = useState("DPP");
   const [year, setYear] = useState(2027);
   const [gross, setGross] = useState(10000);
+  const [mode, setMode] = useState("month");
+  const [hours, setHours] = useState(40);
+  const [rate, setRate] = useState(200);
   const [prohlaseni, setProhlaseni] = useState(true);
   const [student, setStudent] = useState(true);
-  const r = calcNet({ year, type, gross, prohlaseni, student });
+  const hourGross = Math.round((Number(hours) || 0) * (Number(rate) || 0));
+  const grossUsed = mode === "hours" ? hourGross : gross;
+  const r = calcNet({ year, type, gross: grossUsed, prohlaseni, student });
   const pod = calcNet({ year, type, gross: r.hranice - 1, prohlaseni, student });
   const tipPod = r.pojisteni && r.g - r.hranice < 2500 && pod.net > r.net;
   return (
@@ -174,8 +183,21 @@ function CalculatorPage({ go, onSignUp }) {
               <button className={year === 2027 ? "on" : ""} onClick={() => setYear(2027)}>2027</button>
               <button className={year === 2026 ? "on" : ""} onClick={() => setYear(2026)}>2026</button>
             </div>
-            <label htmlFor="gross">Hrubá odměna za měsíc (Kč)</label>
-            <input id="gross" type="number" min="0" step="100" value={gross} onChange={(e) => setGross(e.target.value)} />
+            <label>Jak chceš zadat odměnu?</label>
+            <div className="seg">
+              <button className={mode === "month" ? "on" : ""} onClick={() => setMode("month")}>Měsíční částka</button>
+              <button className={mode === "hours" ? "on" : ""} onClick={() => setMode("hours")}>Hodiny × sazba</button>
+            </div>
+            {mode === "month" ? (<>
+              <label htmlFor="gross">Hrubá odměna za měsíc (Kč)</label>
+              <input id="gross" type="number" min="0" step="100" value={gross} onChange={(e) => setGross(e.target.value)} />
+            </>) : (<>
+              <div className="hx">
+                <div><label htmlFor="hours">Hodiny za měsíc</label><input id="hours" type="number" min="0" step="1" value={hours} onChange={(e) => setHours(e.target.value)} /></div>
+                <div><label htmlFor="rate">Hodinová sazba (Kč)</label><input id="rate" type="number" min="0" step="5" value={rate} onChange={(e) => setRate(e.target.value)} /></div>
+              </div>
+              <p className="hxr">Hrubá odměna: <b>{fmt(hourGross)}</b></p>
+            </>)}
             <label className="tg"><input type="checkbox" checked={prohlaseni} onChange={(e) => setProhlaseni(e.target.checked)} /> Mám u tohoto zaměstnavatele podepsané prohlášení k dani</label>
             {year >= 2027 && <label className="tg"><input type="checkbox" checked={student} disabled={!prohlaseni} onChange={(e) => setStudent(e.target.checked)} /> Jsem student/ka (sleva 335 Kč měsíčně)</label>}
           </div>
