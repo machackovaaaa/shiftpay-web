@@ -3214,6 +3214,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   const currentAvatar = session?.user?.user_metadata?.avatar || defaultAvatar();
   const [pickingAvatar, setPickingAvatar] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteWord, setDeleteWord] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const deleteAccount = async () => {
@@ -3576,11 +3577,13 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
           <LogOut size={17} color={C.red} />
           <span style={{ fontSize: 15, color: C.red }}>Odhlásit se</span>
         </button>
-        <button onClick={() => setConfirmDelete(true)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "none", border: "none", borderTop: `0.5px solid ${C.line}`, cursor: "pointer", textAlign: "left" }}>
-          <Trash2 size={17} color={C.sub} />
-          <span style={{ fontSize: 15, color: C.sub }}>Smazat účet</span>
-        </button>
       </GroupedList>
+      {!confirmDelete && (
+        <button onClick={() => { setConfirmDelete(true); setDeleteWord(""); }} style={{ display: "flex", alignItems: "center", gap: 6, margin: "28px 16px 0", padding: "6px 4px", background: "none", border: "none", cursor: "pointer", fontFamily: FONT }}>
+          <Trash2 size={14} color={C.sub} />
+          <span style={{ fontSize: 13, color: C.sub, textDecoration: "underline", textUnderlineOffset: 3 }}>Smazat účet</span>
+        </button>
+      )}
       {confirmDelete && (
         <div style={{ margin: "12px 16px 0", background: "var(--sp-red-soft)", borderRadius: 18, padding: 16 }}>
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
@@ -3592,10 +3595,12 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
               <p style={{ fontSize: 13, color: C.sub, margin: "4px 0 0", lineHeight: 1.45 }}>Smažeme tvůj účet, všechny směny, zaměstnavatele i typy směn. Vrátit to nejde.</p>
             </div>
           </div>
+          <p style={{ fontSize: 13, color: C.ink, margin: "14px 0 6px", fontWeight: 600 }}>Pro potvrzení napiš <b>SMAZAT</b>:</p>
+          <input value={deleteWord} onChange={(e) => setDeleteWord(e.target.value)} placeholder="SMAZAT" autoComplete="off" style={{ width: "100%", boxSizing: "border-box", height: 42, borderRadius: 12, border: `1.5px solid ${C.line}`, background: C.card, color: C.ink, padding: "0 12px", fontSize: 15, fontFamily: FONT, outline: "none" }} />
           {deleteError && <p style={{ fontSize: 13, color: C.red, margin: "10px 0 0" }}>{deleteError}</p>}
           <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
             <button onClick={() => setConfirmDelete(false)} style={{ flex: 1, border: "none", background: C.card, color: C.ink, borderRadius: 12, padding: "11px 0", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer" }}>Zůstanu</button>
-            <button onClick={deleteAccount} disabled={deleting} style={{ flex: 1, border: "none", background: C.red, color: "#fff", borderRadius: 12, padding: "11px 0", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer", opacity: deleting ? 0.6 : 1 }}>{deleting ? "Mažu…" : "Smazat vše"}</button>
+            <button onClick={deleteAccount} disabled={deleting || deleteWord.trim().toUpperCase() !== "SMAZAT"} style={{ flex: 1, border: "none", background: C.red, color: "#fff", borderRadius: 12, padding: "11px 0", fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: deleteWord.trim().toUpperCase() === "SMAZAT" ? "pointer" : "not-allowed", opacity: deleting || deleteWord.trim().toUpperCase() !== "SMAZAT" ? 0.45 : 1 }}>{deleting ? "Mažu…" : "Smazat vše"}</button>
           </div>
         </div>
       )}
@@ -4521,6 +4526,7 @@ export default function App() {
             display: grid;
             grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             grid-template-areas: "a b" "c b";
+            grid-template-rows: min-content 1fr;
             column-gap: 24px;
             align-items: start;
           }
