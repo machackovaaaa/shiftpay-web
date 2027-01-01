@@ -15,6 +15,7 @@ const C = {
 const ICONS = { Sun, Sunset, Moon, Clock };
 const ICON_COLORS = { Sun: C.orange, Sunset: C.blue, Moon: C.purple, Clock: "#8E8E93" };
 const EMPLOYER_ICONS = { Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Coins };
+const JOB_POSE = { Briefcase: "kancelar", Megaphone: "marketing", Martini: "bar", UtensilsCrossed: "restaurace", Coffee: "kavarna", ShoppingBag: "prodejna", Truck: "rozvoz" };
 const EMPLOYER_ICON_LABELS = { Briefcase: "Kancelář", Megaphone: "Marketing", Martini: "Barman", UtensilsCrossed: "Servírka", Coffee: "Barista", ShoppingBag: "Prodejna", Truck: "Rozvoz", Wrench: "Manuální", Coins: "Jiné" };
 const EMPLOYER_COLORS = ["#0A6FE6", "#0B2A5B", "#3DA5F4", "#1E9E55", "#F2A93B", "#E5484D", "#8E6CEF", "#5A6B86"];
 const DEFAULT_SHIFT_TYPES = [
@@ -180,12 +181,12 @@ function AvatarButton({ id, onClick }) {
     </button>
   );
 }
-function MascotCard({ pose, title, text, children, tone = "soft", className = "", cut = false }) {
+function MascotCard({ pose, title, text, children, tone = "soft", className = "", cut = false, src = null }) {
   const blue = tone === "blue";
   return (
     <div className={`spay-mascot-card ${className}`} style={{ margin: "14px 16px 0", background: blue ? C.blue : C.card, color: blue ? "#fff" : C.ink, borderRadius: 22, padding: 14, display: "flex", alignItems: "center", gap: 14, boxShadow: blue ? "0 12px 28px rgba(10,111,230,0.22)" : "0 4px 18px rgba(11,42,91,0.05)" }}>
       <div className="spay-mascot-img" style={{ width: 92, height: 104, borderRadius: 18, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", flexShrink: 0 }}>
-        <img decoding="async" src={`/maskot/${cut ? "cut/" : ""}${MASCOT_PREFIX}${pose}.webp`} alt="" style={cut ? { width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "8px 6px 4px", boxSizing: "border-box", display: "block" } : { width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box" }} />
+        <img decoding="async" src={src || `/maskot/${cut ? "cut/" : ""}${MASCOT_PREFIX}${pose}.webp`} alt="" style={cut ? { width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "8px 6px 4px", boxSizing: "border-box", display: "block" } : { width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "6px 4px 2px", boxSizing: "border-box" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 16, fontWeight: 800, margin: 0, letterSpacing: "-0.01em" }}>{title}</p>
@@ -3121,7 +3122,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
           <>
           {(() => {
             const girl = MASCOT_PREFIX === "h_";
-            let total = 0, hrs = 0; const names = [];
+            let total = 0, hrs = 0; const names = []; let jobIcon = null;
             selectedShifts.forEach((s) => {
               const emp = employers.find((e) => e.id === s.employer_id);
               const st = shiftTypes.find((t) => t.id === s.shift_type_id);
@@ -3129,14 +3130,16 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
               const et = resolvedShiftType(s, st);
               total += payForShift(s, emp, et) + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp); hrs += hoursForShift(s, et);
               if (!names.includes(emp.name)) names.push(emp.name);
+              if (!jobIcon) jobIcon = emp.icon;
             });
             const where = names.join(" a\u00a0");
             const money = `${fmtK(total)}\u00a0Kč`;
             const todayKey = new Date().toLocaleDateString("sv-SE");
             const diff = Math.round((new Date(`${selectedDate}T00:00:00`) - new Date(`${todayKey}T00:00:00`)) / 86400000);
             const n = selectedShifts.length;
-            let pose, title, text;
+            let pose, title, text, src = null;
             if (diff < 0) {
+              if (JOB_POSE[jobIcon]) src = `/maskot/prace/${MASCOT_PREFIX}${JOB_POSE[jobIcon]}.webp`;
               pose = "palec"; title = "Dobrá práce! 💪";
               text = `Tenhle den sis v\u00a0${where} ${girl ? "vydělala" : "vydělal"} ${money} za ${String(Math.round(hrs * 10) / 10).replace(".", ",")}\u00a0h.`;
             } else if (diff === 0) {
@@ -3147,7 +3150,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
               title = diff === 1 ? "Zítra do práce 📅" : `Za ${diff} ${diff < 5 ? "dny" : "dní"} do práce 📅`;
               text = `${n > 1 ? "Máš tu směny" : "Máš tu směnu"} v\u00a0${where}. Vyděláš si zhruba ${money}.`;
             }
-            return <div style={{ margin: "0 -16px 12px" }}><MascotCard pose={pose} title={title} text={text} cut /></div>;
+            return <div style={{ margin: "0 -16px 12px" }}><MascotCard pose={pose} title={title} text={text} cut src={src} /></div>;
           })()}
           <div style={{ background: C.card, borderRadius: 16, overflow: "hidden" }}>
             {selectedShifts.map((s, i) => {
@@ -3610,9 +3613,9 @@ function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live }) 
     { id: "settings", label: "Profil", Icon: CircleUserRound },
   ];
   const buddy = {
-    overview: ["palec", "Jde ti to!", "Každá zapsaná směna = jistota u výplaty."],
+    overview: ["jde", "Jde ti to!", "Každá zapsaná směna = jistota u výplaty."],
     shifts: ["ukazuje", "Tip", "Klikni na směnu a doplň dýško nebo bonus."],
-    calendar: ["sedi", "Plánuj v klidu", "Rozvrh si můžeš poslat jako obrázek nebo PDF."],
+    calendar: ["skace", "Plánuj v klidu", "Rozvrh si můžeš poslat jako obrázek nebo PDF."],
     settings: ["mava", userName ? `Ahoj, ${userName}!` : "Ahoj!", "Tady si vybereš avatara a nastavíš brigády."],
   }[active] || ["skace", "Ahoj!", ""];
   return (
