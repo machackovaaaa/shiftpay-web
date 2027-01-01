@@ -115,11 +115,31 @@ const monthSelectStyle = {
 };
 
 function Field({ label, children }) {
-  return <div style={{ marginBottom: 16 }}><label style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 7 }}>{label}</label>{children}</div>;
+  // Propojí popisek s polem (čtečky obrazovky, klik na popisek)
+  const id = React.useId();
+  const kids = React.Children.toArray(children);
+  const first = kids[0];
+  const isControl = React.isValidElement(first) && ["input", "select", "textarea"].includes(first.type);
+  const fieldId = isControl ? (first.props.id || id) : null;
+  if (isControl && !first.props.id) kids[0] = React.cloneElement(first, { id: fieldId });
+  return (
+    <div role={isControl ? undefined : "group"} aria-labelledby={isControl ? undefined : `${id}-l`} style={{ marginBottom: 16 }}>
+      <label id={`${id}-l`} htmlFor={fieldId || undefined} style={{ display: "block", fontSize: 13, fontWeight: 600, color: C.ink, marginBottom: 7 }}>{label}</label>
+      {kids}
+    </div>
+  );
+}
+// Srozumitelné chybové hlášky místo technických textů ze serveru
+function friendlyError(err) {
+  const m = String(err?.message || err || "");
+  if (/fetch|network|Failed to fetch|NetworkError|timeout/i.test(m)) return "Nepodařilo se spojit se serverem. Zkontroluj připojení a\u00a0zkus to znovu.";
+  if (/JWT|session|not authenticated|401/i.test(m)) return "Přihlášení vypršelo. Obnov stránku a\u00a0přihlas se znovu.";
+  if (/duplicate|unique/i.test(m)) return "Tohle už máš uložené.";
+  return "Něco se nepovedlo. Zkus to prosím znovu.";
 }
 function ErrorText({ children }) {
   if (!children) return null;
-  return <p style={{ fontSize: 13, color: C.red, margin: "4px 0 0" }}>{children}</p>;
+  return <p role="alert" style={{ fontSize: 13, color: "var(--sp-loss-text)", background: "var(--sp-red-soft)", borderRadius: 12, padding: "9px 12px", margin: "4px 0 10px", lineHeight: 1.4 }}>{children}</p>;
 }
 function PrimaryButton({ children, onClick, disabled }) {
   return (
@@ -129,9 +149,24 @@ function PrimaryButton({ children, onClick, disabled }) {
   );
 }
 function Sheet({ title, onClose, children, footer = null }) {
+  const panelRef = React.useRef(null);
+  useEffect(() => {
+    const prev = document.activeElement;
+    panelRef.current?.focus({ preventScroll: true });
+    const onKey = (e) => { if (e.key === "Escape") onClose?.(); };
+    document.addEventListener("keydown", onKey);
+    const html = document.documentElement; const prevOverflow = html.style.overflow; html.style.overflow = "hidden";
+    return () => { document.removeEventListener("keydown", onKey); html.style.overflow = prevOverflow; prev?.focus?.({ preventScroll: true }); };
+  }, []);
+  // Při otevřené klávesnici posuň aktivní pole do viditelné části
+  const onFocusIn = (e) => {
+    const t = e.target;
+    if (!t.matches?.("input, textarea, select")) return;
+    setTimeout(() => t.scrollIntoView?.({ block: "center", behavior: "smooth" }), 280);
+  };
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }}>
-      <div style={{ background: C.bg, width: "100%", maxWidth: 420, maxHeight: "90vh", overflowY: "auto", borderRadius: "28px 28px 0 0", padding: footer ? "22px 20px 0" : "22px 20px calc(28px + env(safe-area-inset-bottom))", boxShadow: "0 -10px 40px rgba(11,42,91,0.15)" }}>
+    <div className="spay-sheet-backdrop" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }}>
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} onFocus={onFocusIn} className="spay-sheet" style={{ background: C.bg, width: "100%", maxWidth: 420, overflowY: "auto", overscrollBehavior: "contain", outline: "none", borderRadius: "28px 28px 0 0", padding: footer ? "22px 20px 0" : "22px 20px calc(28px + env(safe-area-inset-bottom))", boxShadow: "0 -10px 40px rgba(11,42,91,0.15)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
           <p style={{ fontFamily: FONT, fontWeight: 800, fontSize: 22, color: C.ink, margin: 0, letterSpacing: "-0.02em" }}>{title}</p>
           <button onClick={onClose} aria-label="Zavřít" style={{ background: "var(--sp-blue-soft)", border: "none", borderRadius: 12, width: 36, height: 36, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}><X size={18} color={C.blue} strokeWidth={2.4} /></button>
@@ -172,10 +207,46 @@ function ShiftFooter({ hours, total, surcharge, overnight, onSave, saving, label
     <>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginBottom: 10 }}>
         <span style={{ fontSize: 13, color: C.sub }}>{fmtH(hours)} h po odečtení pauzy{surcharge ? ` · +${surcharge} %` : ""}{overnight ? " · přes půlnoc" : ""}</span>
-        <span style={{ fontSize: 20, fontWeight: 800, color: C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtK(total)} Kč</span>
+        <span style={{ fontSize: 20, fontWeight: 800, color: C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}><CountUp value={total} duration={300} /> Kč</span>
       </div>
       <button onClick={onSave} disabled={saving} style={{ width: "100%", background: saving ? C.line : C.blue, color: saving ? C.sub : "#fff", border: "none", borderRadius: 15, padding: "15px 0", fontSize: 16, fontWeight: 700, fontFamily: FONT, cursor: saving ? "default" : "pointer", boxShadow: saving ? "none" : "0 10px 22px rgba(10,111,230,0.25)" }}>{label}</button>
     </>
+  );
+}
+
+const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+// Plynulá změna částky (bez posunu layoutu díky tabular-nums)
+function CountUp({ value, format = fmtK, duration = 450 }) {
+  const [shown, setShown] = useState(value);
+  const fromRef = React.useRef(value);
+  useEffect(() => {
+    const from = fromRef.current;
+    if (from === value || prefersReducedMotion()) { fromRef.current = value; setShown(value); return; }
+    let raf; const t0 = performance.now();
+    const tick = (t) => {
+      const k = Math.min(1, (t - t0) / duration);
+      const e = 1 - Math.pow(1 - k, 3);
+      setShown(from + (value - from) * e);
+      if (k < 1) raf = requestAnimationFrame(tick); else fromRef.current = value;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); fromRef.current = value; };
+  }, [value]);
+  return <span style={{ fontVariantNumeric: "tabular-nums" }}>{format(shown)}</span>;
+}
+
+// Krátké potvrzení akce s maskotem
+function Toast({ toast }) {
+  if (!toast) return null;
+  const tone = toast.tone || "ok";
+  return (
+    <div key={toast.id} role="status" aria-live="polite" className="spay-toast" style={{ position: "fixed", left: "50%", bottom: "calc(env(safe-area-inset-bottom) + 92px)", transform: "translateX(-50%)", zIndex: 60, display: "flex", alignItems: "center", gap: 10, background: "var(--sp-total-soft)", color: "#fff", borderRadius: 16, padding: "8px 16px 8px 8px", boxShadow: "0 12px 30px rgba(11,42,91,0.28)", fontFamily: FONT, fontSize: 14, fontWeight: 700, maxWidth: "calc(100vw - 32px)", boxSizing: "border-box" }}>
+      <span style={{ width: 38, height: 38, borderRadius: 12, background: "rgba(255,255,255,0.16)", overflow: "hidden", flexShrink: 0, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+        <img src={`/maskot/${MASCOT_PREFIX}${tone === "ok" ? "palec" : "nevi"}.webp`} alt="" width="38" height="38" style={{ width: 38, height: 38, objectFit: "contain", objectPosition: "center bottom" }} />
+      </span>
+      <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{toast.text}</span>
+    </div>
   );
 }
 
@@ -426,10 +497,10 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
     });
     setSaving(false);
     if (err) {
-      setError(err.message);
+      setError(friendlyError(err));
       return;
     }
-    onSaved();
+    onSaved("added");
     onClose();
   };
 
@@ -497,7 +568,7 @@ function AddShiftSheet({ userId, employers, shiftTypes, shifts = [], onClose, on
         </Field>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 0.8fr", gap: 8 }}>
+      <div className="spay-time-grid" style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) minmax(0,0.8fr)", gap: 8 }}>
         <Field label="Začátek">
           <input type="time" style={inputStyle} value={startTime} onChange={editTime(setStartTime)} />
         </Field>
@@ -575,7 +646,7 @@ function StartShiftSheet({ userId, employers, shiftTypes, onClose, onSaved }) {
       shift_date: localKey(now), tip: 0, bonus: 0, consumption_amount: 0,
       started_at: now.toISOString(), ended_at: null, pause_override_min: effectivePause,
     });
-    if (err) { setError(err.message); return; }
+    if (err) { setError(friendlyError(err)); return; }
     onSaved();
     onClose();
   };
@@ -711,7 +782,7 @@ function AddEmployerSheet({ userId, onClose, onSaved, employer = null }) {
     setSaving(false);
 
     if (result.error) {
-      setError(result.error.message);
+      setError(friendlyError(result.error));
       return;
     }
 
@@ -939,7 +1010,7 @@ function AddShiftTypeSheet({ userId, onClose, onSaved, shiftType = null }) {
     setSaving(false);
 
     if (result.error) {
-      setError(result.error.message);
+      setError(friendlyError(result.error));
       return;
     }
 
@@ -1067,10 +1138,10 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
 
     setSaving(false);
     if (err) {
-      setError(err.message);
+      setError(friendlyError(err));
       return;
     }
-    await onSaved();
+    await onSaved("saved");
     onClose();
   };
 
@@ -1100,23 +1171,25 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
 
     setSaving(false);
     if (err) {
-      setError(err.message);
+      setError(friendlyError(err));
       return;
     }
-    await onSaved();
+    await onSaved("duplicated");
     onClose();
   };
 
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  useEffect(() => { if (!confirmDelete) return; const t = setTimeout(() => setConfirmDelete(false), 4000); return () => clearTimeout(t); }, [confirmDelete]);
   const remove = async () => {
-    if (!window.confirm("Opravdu chceš tuto směnu smazat?")) return;
+    if (!confirmDelete) { setConfirmDelete(true); return; }
     setSaving(true);
     const { error: err } = await supabase.from("shifts").delete().eq("id", shift.id);
     setSaving(false);
     if (err) {
-      setError(err.message);
+      setError(friendlyError(err));
       return;
     }
-    await onSaved();
+    await onSaved("deleted");
     onClose();
   };
 
@@ -1206,9 +1279,9 @@ function EditShiftSheet({ shift, userId, employers, shiftTypes, onClose, onSaved
         <button
           onClick={remove}
           disabled={saving}
-          style={{ flex: 1, border: "none", borderRadius: 12, padding: "12px 0", background: "var(--sp-loss-soft)", color: C.red, fontSize: 14, fontWeight: 600, cursor: "pointer", display: "flex", justifyContent: "center", alignItems: "center", gap: 6 }}
+          style={{ flex: 1, border: "none", borderRadius: 12, padding: "12px 0", background: confirmDelete ? C.red : "var(--sp-loss-soft)", color: confirmDelete ? "#fff" : C.red, fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: "pointer", display: "flex", justifyContent: "center", alignItems: "center", gap: 6 }}
         >
-          <Trash2 size={15} /> Smazat
+          <Trash2 size={15} /> {confirmDelete ? "Opravdu smazat?" : "Smazat"}
         </button>
       </div>
 
@@ -1441,16 +1514,16 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         boxShadow: "0 12px 28px rgba(10,111,230,0.22)",
       }}>
         <p style={{ fontSize: 13, fontWeight: 600, opacity: 0.92, margin: "0 0 6px" }}>Odhad výplaty do konce měsíce</p>
-        <p className="spay-forecast-value" style={{ fontSize: 34, fontWeight: 800, margin: 0, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{fmtK(estimatedTotal)} Kč</p>
+        <p className="spay-forecast-value" style={{ fontSize: 34, fontWeight: 800, margin: 0, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}><CountUp value={estimatedTotal} /> Kč</p>
         <p style={{ fontSize: 12, opacity: 0.85, margin: "4px 0 0" }}>Z odpracovaných a naplánovaných směn</p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 }}>
           <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 12, padding: "9px 11px" }}>
             <p style={{ fontSize: 12, opacity: 0.9, margin: 0 }}>Vyděláno</p>
-            <p style={{ fontSize: 18, fontWeight: 700, margin: "2px 0 0", fontVariantNumeric: "tabular-nums" }}>{fmtK(workedTotals.total)} Kč</p>
+            <p style={{ fontSize: 18, fontWeight: 700, margin: "2px 0 0", fontVariantNumeric: "tabular-nums" }}><CountUp value={workedTotals.total} /> Kč</p>
           </div>
           <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 12, padding: "9px 11px" }}>
             <p style={{ fontSize: 12, opacity: 0.9, margin: 0 }}>Naplánováno</p>
-            <p style={{ fontSize: 18, fontWeight: 700, margin: "2px 0 0", fontVariantNumeric: "tabular-nums" }}>{fmtK(plannedTotals.total)} Kč</p>
+            <p style={{ fontSize: 18, fontWeight: 700, margin: "2px 0 0", fontVariantNumeric: "tabular-nums" }}><CountUp value={plannedTotals.total} /> Kč</p>
           </div>
         </div>
       </div>
@@ -1470,7 +1543,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
 
       <div className="spay-overview-summary" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "var(--sp-shadow)" }}>
         <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: "0 0 12px" }}>Souhrn měsíce</p>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+        <div className="spay-summary-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
           {tile("Směny", String(workedShifts.length), "var(--sp-muted-card)")}
           {tile("Odpracováno", `${fmtH(monthHours)} h`, "var(--sp-muted-card)")}
           {tile("Mzda", `${fmtK(wageTotal)} Kč`, "var(--sp-wage-soft)", "var(--sp-wage-text)")}
@@ -1480,7 +1553,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         </div>
         <div style={{ marginTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--sp-total-soft)", color: "var(--sp-total-text)", borderRadius: 14, padding: "12px 14px" }}>
           <span style={{ fontSize: 14, fontWeight: 600 }}>Celkem tento měsíc</span>
-          <span style={{ fontSize: 18, fontWeight: 800 }}>{fmtK(monthTotal)} Kč</span>
+          <span style={{ fontSize: 18, fontWeight: 800 }}><CountUp value={monthTotal} /> Kč</span>
         </div>
       </div>
 
@@ -1503,7 +1576,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
                   <span title="Vyděláno / zákonná hranice bez odvodů" style={{ color: C.sub, fontWeight: 500, fontSize: 13, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fmtK(l.used)} / {fmtK(l.limit)} Kč</span>
                 </div>
                 <div style={{ position: "relative", height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 6 }}>
-                  <div style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: color }} />
+                  <div className="spay-bar-fill" style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: color }} />
                   {customPct != null && customPct < 100 && <div title={`Tvůj limit ${fmtK(l.custom)} Kč`} style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${customPct}% - 1px)`, width: 2, background: "var(--sp-ink)", opacity: 0.55 }} />}
                 </div>
                 <p style={{ fontSize: 13, color: over ? "var(--sp-loss-text)" : overCustom || near ? "var(--sp-warn-text)" : C.sub, margin: "6px 0 0" }}>
@@ -1519,7 +1592,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
                   <span>{fmtH(l.yearHours)} / {DPP_MAX_HODIN_ROCNE} h</span>
                 </div>
                 <div style={{ height: 5, borderRadius: 4, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 4 }}>
-                  <div style={{ width: `${Math.max(hPct, 2)}%`, height: "100%", borderRadius: 4, background: hOver ? C.red : hPct >= 85 ? C.orange : C.navy }} />
+                  <div className="spay-bar-fill" style={{ width: `${Math.max(hPct, 2)}%`, height: "100%", borderRadius: 4, background: hOver ? C.red : hPct >= 85 ? C.orange : C.navy }} />
                 </div>
               </div>
             );
@@ -1534,7 +1607,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
                   <span style={{ color: C.sub, fontWeight: 500, fontSize: 13, whiteSpace: "nowrap" }}>Ø {fmtH(l.avgWeek)} / {DPC_MAX_HODIN_TYDNE} h týdně</span>
                 </div>
                 <div style={{ height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 6 }}>
-                  <div style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: over ? C.red : pct >= 85 ? C.orange : C.blue }} />
+                  <div className="spay-bar-fill" style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: over ? C.red : pct >= 85 ? C.orange : C.blue }} />
                 </div>
                 <p style={{ fontSize: 13, color: over ? "var(--sp-loss-text)" : C.sub, margin: "6px 0 0" }}>
                   {over ? "Průměr za posledních 52 týdnů je nad polovinou úvazku" : "Průměr za posledních 52 týdnů · v pořádku ✓"}
@@ -1607,7 +1680,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
               const active = m.key === monthKey;
               return (
                 <div key={m.key} style={{ minWidth: 0, height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", gap: 5 }}>
-                  {m.total > 0 && <span className="spay-trend-val" style={{ fontSize: 10, fontWeight: 700, color: active ? C.blue : C.sub, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{short}</span>}
+                  {m.total > 0 && <span className={`spay-trend-val${active ? " on" : ""}`} style={{ fontSize: 11, fontWeight: 700, color: active ? C.blue : C.sub, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{short}</span>}
                   <button
                     type="button"
                     onClick={() => setMonthKey(m.key)}
@@ -1623,7 +1696,6 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
                       borderRadius: "7px 7px 4px 4px",
                       background: active ? C.blue : "var(--sp-trend)",
                       cursor: "pointer",
-                      transition: "transform 120ms ease, background 120ms ease",
                     }}
                   />
                   <button
@@ -1852,7 +1924,7 @@ function SwipeableShiftRow({ children, onEdit, onDelete, isLast }) {
   );
 }
 
-function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, refresh, onOpenSettings }) {
+function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, refresh, onOpenSettings, notify }) {
   const [statusFilter, setStatusFilter] = useState("all");
   const [employerFilter, setEmployerFilter] = useState("all");
   const [period, setPeriod] = useState("all"); // all | month | year | custom
@@ -1990,8 +2062,9 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
         isLast={i === items.length - 1}
         onEdit={() => onEdit(s)}
         onDelete={async () => {
-          await supabase.from("shifts").delete().eq("id", s.id);
+          const { error: delErr } = await supabase.from("shifts").delete().eq("id", s.id);
           await refresh();
+          notify?.(delErr ? "Směnu se nepodařilo smazat" : "Směna smazána", delErr ? "err" : "ok");
         }}
       >
         <div
@@ -2028,9 +2101,13 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
           />
 
           <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: C.ink, margin: 0 }}>{emp.name}</p>
-            <p style={{ fontSize: 11, color: C.sub, margin: "3px 0 0" }}>
+            <p style={{ fontSize: 14, fontWeight: 600, color: C.ink, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{emp.name}</p>
+            <p style={{ fontSize: 12, color: C.sub, margin: "3px 0 0" }}>
               {fmtT(effectiveType.start_time)}–{fmtT(effectiveType.end_time)} · {typeLabel(emp.type)}
+            </p>
+            <p className="spay-row-chip-inline" style={{ margin: "5px 0 0", gap: 4, flexWrap: "wrap" }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: statusMeta.text || statusMeta.color, background: statusMeta.bg, borderRadius: 999, padding: "2px 8px" }}>{statusMeta.label}</span>
+              {pastPlanned && <span style={{ fontSize: 11, fontWeight: 700, color: "var(--sp-warn-text)", background: "var(--sp-orange-soft)", borderRadius: 999, padding: "2px 8px" }}>Zkontroluj stav</span>}
             </p>
             {s.note && (
               <p style={{ fontSize: 12, color: C.sub, margin: "3px 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -2040,6 +2117,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
           </div>
 
           <span
+            className="spay-row-chip"
             style={{
               fontSize: 11,
               fontWeight: 700,
@@ -2052,7 +2130,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
           >
             {statusMeta.label}
           </span>
-          {pastPlanned && <span title="Datum už proběhlo – zkontroluj stav směny" style={{ fontSize: 11, fontWeight: 700, color: "var(--sp-warn-text)", background: "var(--sp-orange-soft)", borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap" }}>Zkontroluj stav</span>}
+          {pastPlanned && <span className="spay-row-chip" title="Datum už proběhlo – zkontroluj stav směny" style={{ fontSize: 11, fontWeight: 700, color: "var(--sp-warn-text)", background: "var(--sp-orange-soft)", borderRadius: 999, padding: "3px 8px", whiteSpace: "nowrap" }}>Zkontroluj stav</span>}
 
           <div style={{ textAlign: "right", flexShrink: 0, minWidth: 62 }}>
             <p style={{ fontSize: 13, color: s.status === "cancelled" ? C.sub : C.ink, margin: 0, textDecoration: s.status === "cancelled" ? "line-through" : "none", fontVariantNumeric: "tabular-nums" }}>{fmtK(calcOf(s).total)} Kč</p>
@@ -2229,12 +2307,11 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
             <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
               <div style={{ width: 4, alignSelf: "stretch", minHeight: 46, borderRadius: 4, background: emp.icon_color || C.blue }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: 0 }}>{emp.name}</p>
-                <p style={{ fontSize: 11, color: C.sub, margin: "4px 0 0" }}>
+                <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{emp.name}</p>
+                <p style={{ fontSize: 12, color: C.sub, margin: "4px 0 0" }}>
                   {d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" })} · {fmtT(effectiveType.start_time)}–{fmtT(effectiveType.end_time)} · {typeLabel(emp.type)}
                 </p>
               </div>
-              <span style={{ fontSize: 11, fontWeight: 700, color: "var(--sp-chip-text)", background: "var(--sp-blue-soft)", borderRadius: 999, padding: "3px 8px" }}>Plánovaná</span>
               <div style={{ textAlign: "right", flexShrink: 0 }}>
                 <p style={{ fontSize: 13, color: C.ink, margin: 0 }}>{fmtK(pay + (Number(nextShift.tip) || 0))} Kč</p>
                 <p style={{ fontSize: 11, color: C.sub, margin: "2px 0 0" }}>{fmtH(hours)} h</p>
@@ -2248,16 +2325,18 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
 
       {monthStats.count > 0 && (
         <div className="spay-shifts-month">
-          <MascotCard pose="palec" title={`Tento měsíc ${fmtK(monthStats.total)} Kč`} text={`${monthStats.count} ${monthStats.count === 1 ? "směna" : monthStats.count < 5 ? "směny" : "směn"} · ${fmtH(monthStats.hours)} h`}>
+          <div style={{ margin: "14px 0 0", background: C.card, borderRadius: 20, padding: 16, boxShadow: "var(--sp-shadow)" }}>
+            <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: 0 }}>Tento měsíc <CountUp value={monthStats.total} />{"\u00a0"}Kč</p>
+            <p style={{ fontSize: 13, color: C.sub, margin: "4px 0 0" }}>{`${monthStats.count} ${monthStats.count === 1 ? "směna" : monthStats.count < 5 ? "směny" : "směn"} · ${fmtH(monthStats.hours)} h`}</p>
             <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 7 }}>
               {monthStats.byEmp.map((x) => (
                 <div key={x.id}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: C.ink, fontWeight: 600 }}><span>{x.name}</span><span>{fmtK(x.total)} Kč</span></div>
-                  <div style={{ height: 6, borderRadius: 4, background: "var(--sp-blue-soft)", marginTop: 4, overflow: "hidden" }}><div style={{ width: `${Math.max(4, Math.round((x.total / (monthStats.total || 1)) * 100))}%`, height: "100%", borderRadius: 4, background: x.color }} /></div>
+                  <div style={{ height: 6, borderRadius: 4, background: "var(--sp-blue-soft)", marginTop: 4, overflow: "hidden" }}><div className="spay-bar-fill" style={{ width: `${Math.max(4, Math.round((x.total / (monthStats.total || 1)) * 100))}%`, height: "100%", borderRadius: 4, background: x.color }} /></div>
                 </div>
               ))}
             </div>
-          </MascotCard>
+          </div>
         </div>
       )}
       </div>
@@ -4414,7 +4493,7 @@ function PasswordResetScreen({ onDone }) {
     setSaving(false);
 
     if (updateError) {
-      setError(updateError.message);
+      setError(friendlyError(updateError));
       return;
     }
 
@@ -4495,6 +4574,15 @@ export default function App() {
     return q.get("reset-password") === "1" || h.get("type") === "recovery" || !!h.get("error_code");
   });
   const [sheet, setSheet] = useState(null);
+  const [toast, setToast] = useState(null);
+  const toastTimer = React.useRef(null);
+  const notify = useCallback((text, tone = "ok") => {
+    clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), text, tone });
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  }, []);
+  const SAVED_TEXT = { added: "Směna uložena", saved: "Změny uloženy", duplicated: "Směna zkopírována na další den", deleted: "Směna smazána" };
+  const afterShiftSaved = async (kind) => { await refresh(); if (SAVED_TEXT[kind]) notify(SAVED_TEXT[kind]); };
   const [selectedShift, setSelectedShift] = useState(null);
   const [selectedShiftType, setSelectedShiftType] = useState(null);
   const [selectedEmployer, setSelectedEmployer] = useState(null);
@@ -4748,6 +4836,34 @@ export default function App() {
         .spay-cal-chips { display: none; }
         .spay-shifts-month, .spay-settings-tip { display: none; }
         @keyframes spayPop { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+        /* Pohyb – sjednocené křivky a délky */
+        @keyframes spaySheetIn { from { transform: translateY(28px); opacity: 0 } to { transform: none; opacity: 1 } }
+        @keyframes spayFade { from { opacity: 0 } to { opacity: 1 } }
+        @keyframes spayToastIn { from { transform: translate(-50%, 14px) scale(.98); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
+        @keyframes spayGrow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+        @keyframes spayRise { from { transform: scaleY(0) } to { transform: scaleY(1) } }
+        .spay-sheet-backdrop { animation: spayFade .2s ease-out both; }
+        .spay-sheet { animation: spaySheetIn .28s cubic-bezier(.2,.8,.2,1) both; max-height: 90vh; max-height: 90dvh; }
+        .spay-toast { animation: spayToastIn .3s cubic-bezier(.2,.8,.2,1) both; }
+        .spay-bar-fill { transform-origin: left center; animation: spayGrow .7s cubic-bezier(.2,.8,.2,1) both; transition: width .6s cubic-bezier(.2,.8,.2,1), background-color .3s ease; }
+        .spay-trend-bar { transform-origin: center bottom; animation: spayRise .6s cubic-bezier(.2,.8,.2,1) both; transition: height .5s cubic-bezier(.2,.8,.2,1), background-color .2s ease, filter .15s ease !important; }
+        .spay-mascot-img { animation: spayPop .35s ease-out both; }
+        @media (min-width: 1050px) { .spay-toast { bottom: 28px !important; } }
+        .spay-row-chip-inline { display: none; }
+        .spay-root input, .spay-root select, .spay-root textarea { min-width: 0; }
+        @media (max-width: 480px) {
+          .spay-row-chip { display: none !important; }
+          .spay-row-chip-inline { display: flex; }
+          .spay-trend-val:not(.on) { visibility: hidden; }
+        }
+        @media (max-width: 380px) {
+          .spay-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+          .spay-time-grid { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; }
+          .spay-time-grid > :last-child { grid-column: 1 / -1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .spay-root *, .spay-root *::before, .spay-root *::after, .spay-toast { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+        }
         .spay-sidenav-logout:hover { background: var(--sp-blue-soft) !important; color: var(--sp-ink) !important; }
         /* Jednotné stavy ovládacích prvků */
         .spay-root button, .spay-root a, .spay-root select { transition: background-color .15s ease, color .15s ease, box-shadow .15s ease, transform .1s ease, opacity .15s ease; }
@@ -4868,19 +4984,20 @@ export default function App() {
         ) : (
           <>
             {active === "overview" && <OverviewScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} avatar={avatarId} onOpenSettings={() => setActive("settings")} />}
-            {active === "shifts" && <ShiftsScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} onEdit={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} refresh={refresh} onOpenSettings={() => setActive("settings")} />}
+            {active === "shifts" && <ShiftsScreen notify={notify} employers={employers} shiftTypes={shiftTypes} shifts={shifts} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} onEdit={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} refresh={refresh} onOpenSettings={() => setActive("settings")} />}
             {active === "calendar" && <CalendarScreen employers={employers} shiftTypes={shiftTypes} shifts={shifts} userName={userName} onEdit={(shift) => { setSelectedShift(shift); setSheet("editShift"); }} onAddShift={(date) => { setNewShiftDate(date); setSheet("shift"); }} onImportShifts={(key) => { setImportMonthKey(key); setSheet("importShifts"); }} onOpenSettings={() => setActive("settings")} />}
             {active === "settings" && <SettingsScreen employers={employers} shiftTypes={shiftTypes} onAddShiftType={() => { setSelectedShiftType(null); setSheet("shiftType"); }} onEditShiftType={(shiftType) => { setSelectedShiftType(shiftType); setSheet("shiftType"); }} onAddEmployer={() => { setSelectedEmployer(null); setSheet("employer"); }} onEditEmployer={(employer) => { setSelectedEmployer(employer); setSheet("employer"); }} onLogout={() => supabase.auth.signOut()} refresh={refresh} session={session} onProfileUpdated={(user) => setSession((prev) => prev ? { ...prev, user } : prev)} darkMode={darkMode} onToggleDarkMode={() => setDarkMode((value) => !value)} />}
           </>
         )}
       </div>
       <TabBar active={active} setActive={setActive} avatar={avatarId} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} />
-      {sheet === "shift" && <AddShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} shifts={shifts} initialDate={newShiftDate} onClose={() => { setSheet(null); setNewShiftDate(null); }} onSaved={refresh} />}
-      {sheet === "editShift" && selectedShift && <EditShiftSheet shift={selectedShift} userId={userId} employers={employers} shiftTypes={shiftTypes} onClose={() => { setSheet(null); setSelectedShift(null); }} onSaved={refresh} />}
+      {sheet === "shift" && <AddShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} shifts={shifts} initialDate={newShiftDate} onClose={() => { setSheet(null); setNewShiftDate(null); }} onSaved={afterShiftSaved} />}
+      {sheet === "editShift" && selectedShift && <EditShiftSheet shift={selectedShift} userId={userId} employers={employers} shiftTypes={shiftTypes} onClose={() => { setSheet(null); setSelectedShift(null); }} onSaved={afterShiftSaved} />}
       {sheet === "start" && <StartShiftSheet userId={userId} employers={employers} shiftTypes={shiftTypes} onClose={() => setSheet(null)} onSaved={refresh} />}
       {sheet === "employer" && <AddEmployerSheet userId={userId} employer={selectedEmployer} onClose={() => { setSheet(null); setSelectedEmployer(null); }} onSaved={refresh} />}
       {sheet === "shiftType" && <AddShiftTypeSheet userId={userId} shiftType={selectedShiftType} onClose={() => { setSheet(null); setSelectedShiftType(null); }} onSaved={refresh} />}
       {sheet === "importShifts" && <ImportShiftsSheet userId={userId} employers={employers} shiftTypes={shiftTypes} shifts={shifts} initialMonthKey={importMonthKey} onClose={() => setSheet(null)} onSaved={refresh} />}
+      <Toast toast={toast} />
     </div>
   );
 }
