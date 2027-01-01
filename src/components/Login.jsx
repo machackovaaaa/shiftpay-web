@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { supabase } from "../lib/supabase";
+import { supabase, setRemember } from "../lib/supabase";
+import { Eye, EyeOff, Check } from "lucide-react";
 import { visitorPrefix } from "../lib/mascot";
 
 const FONT = "'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif";
@@ -16,6 +17,9 @@ const C = {
 export default function Login({ onBack, initialMode = "signIn" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [remember, setRem] = useState(() => { try { return localStorage.getItem("spay-remember") !== "0"; } catch { return true; } });
+  const girl = visitorPrefix() === "h_";
   const [fullName, setFullName] = useState("");
   const [mode, setMode] = useState(initialMode);
   const [error, setError] = useState("");
@@ -40,7 +44,7 @@ export default function Login({ onBack, initialMode = "signIn" }) {
 
     const { error: authError } =
       mode === "signIn"
-        ? await supabase.auth.signInWithPassword({ email, password })
+        ? (setRemember(remember), await supabase.auth.signInWithPassword({ email, password }))
         : await supabase.auth.signUp({
             email,
             password,
@@ -105,7 +109,7 @@ export default function Login({ onBack, initialMode = "signIn" }) {
     ? "Napiš e-mail ke svému účtu a pošleme ti odkaz pro nové heslo."
     : isSignUp
     ? "Pár vteřin a máš směny i výplatu pod kontrolou."
-    : "Přihlas se a podívej se, kolik sis vydělal/a.";
+    : `Přihlas se a podívej se, kolik sis ${girl ? "vydělala" : "vydělal"}.`;
 
   const input = (props) => (
     <input
@@ -114,7 +118,7 @@ export default function Login({ onBack, initialMode = "signIn" }) {
       onKeyDown={(e) => { if (e.key === "Enter") (isForgot ? sendPasswordReset : submit)(); }}
       style={{
         width: "100%", height: 50, borderRadius: 14, border: `1.5px solid ${C.line}`, background: C.soft,
-        padding: "0 14px", fontSize: 16, color: C.ink, fontFamily: FONT, outline: "none", boxSizing: "border-box",
+        padding: props.type === "password" || (props.type === "text" && props.autoComplete?.includes("password")) ? "0 48px 0 14px" : "0 14px", fontSize: 16, color: C.ink, fontFamily: FONT, outline: "none", boxSizing: "border-box",
       }}
       onFocus={(e) => { e.target.style.borderColor = C.blue; e.target.style.background = "#fff"; }}
       onBlur={(e) => { e.target.style.borderColor = C.line; e.target.style.background = C.soft; }}
@@ -139,10 +143,21 @@ export default function Login({ onBack, initialMode = "signIn" }) {
           {isSignUp && (<>{label("Jméno")}{input({ type: "text", placeholder: "Tvoje jméno", value: fullName, onChange: (e) => setFullName(e.target.value), autoComplete: "name" })}</>)}
           {label("E-mail")}
           {input({ type: "email", placeholder: "tvuj@email.cz", value: email, onChange: (e) => setEmail(e.target.value), autoComplete: "email" })}
-          {!isForgot && (<>{label("Heslo")}{input({ type: "password", placeholder: "••••••••", value: password, onChange: (e) => setPassword(e.target.value), autoComplete: isSignUp ? "new-password" : "current-password" })}</>)}
+          {!isForgot && (<>{label("Heslo")}
+            <div style={{ position: "relative" }}>
+              {input({ type: showPw ? "text" : "password", placeholder: "••••••••", value: password, onChange: (e) => setPassword(e.target.value), autoComplete: isSignUp ? "new-password" : "current-password" })}
+              <button type="button" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? "Skrýt heslo" : "Zobrazit heslo"} title={showPw ? "Skrýt heslo" : "Zobrazit heslo"} style={{ position: "absolute", right: 6, top: 5, width: 40, height: 40, border: "none", background: "none", color: C.sub, cursor: "pointer", display: "grid", placeItems: "center", borderRadius: 10 }}>
+                {showPw ? <EyeOff size={20} /> : <Eye size={20} />}
+              </button>
+            </div>
+          </>)}
 
           {mode === "signIn" && (
-            <div style={{ textAlign: "right", marginTop: 10 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 12, gap: 10 }}>
+              <button type="button" role="checkbox" aria-checked={remember} onClick={() => setRem((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: FONT, fontSize: 13, fontWeight: 600, color: C.ink }}>
+                <span style={{ width: 20, height: 20, borderRadius: 6, border: `1.5px solid ${remember ? C.blue : C.line}`, background: remember ? C.blue : "#fff", display: "grid", placeItems: "center", flexShrink: 0 }}>{remember && <Check size={14} color="#fff" strokeWidth={3} />}</span>
+                {girl ? "Zůstat přihlášená" : "Zůstat přihlášený"}
+              </button>
               <button onClick={() => { setMode("forgot"); setError(""); setSuccess(""); }} style={{ background: "none", border: "none", color: C.blue, fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer", padding: 0 }}>Zapomenuté heslo?</button>
             </div>
           )}
@@ -159,7 +174,7 @@ export default function Login({ onBack, initialMode = "signIn" }) {
           </button>
 
           <p style={{ textAlign: "center", fontSize: 14, color: C.sub, margin: "20px 0 0" }}>
-            {isForgot ? "Vzpomněl/a sis? " : isSignUp ? "Už máš účet? " : "Nemáš účet? "}
+            {isForgot ? (girl ? "Vzpomněla sis? " : "Vzpomněl sis? ") : isSignUp ? "Už máš účet? " : "Nemáš účet? "}
             <button
               onClick={() => { setMode(isForgot ? "signIn" : isSignUp ? "signIn" : "signUp"); setError(""); setSuccess(""); }}
               style={{ background: "none", border: "none", color: C.blue, fontSize: 14, fontWeight: 700, fontFamily: FONT, cursor: "pointer", padding: 0 }}

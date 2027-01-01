@@ -175,17 +175,17 @@ function AvatarImg({ id, size = 36, ring = false }) {
 }
 function AvatarButton({ id, onClick }) {
   return (
-    <button onClick={onClick} aria-label="Otevřít profil" style={{ border: "none", padding: 0, background: "none", cursor: "pointer", borderRadius: "50%", flexShrink: 0 }}>
+    <button className="spay-avatar-btn" onClick={onClick} aria-label="Otevřít profil" style={{ border: "none", padding: 0, background: "none", cursor: "pointer", borderRadius: "50%", flexShrink: 0 }}>
       <AvatarImg id={id} size={40} />
     </button>
   );
 }
-function MascotCard({ pose, title, text, children, tone = "soft", className = "" }) {
+function MascotCard({ pose, title, text, children, tone = "soft", className = "", cut = false }) {
   const blue = tone === "blue";
   return (
     <div className={`spay-mascot-card ${className}`} style={{ margin: "14px 16px 0", background: blue ? C.blue : C.card, color: blue ? "#fff" : C.ink, borderRadius: 22, padding: 14, display: "flex", alignItems: "center", gap: 14, boxShadow: blue ? "0 12px 28px rgba(10,111,230,0.22)" : "0 4px 18px rgba(11,42,91,0.05)" }}>
-      <div className="spay-mascot-img" style={{ width: 92, height: 104, borderRadius: 18, background: "#E9F2FD", overflow: "hidden", flexShrink: 0 }}>
-        <img decoding="async" src={`/maskot/${MASCOT_PREFIX}${pose}.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
+      <div className="spay-mascot-img" style={{ width: 92, height: 104, borderRadius: 18, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", flexShrink: 0 }}>
+        <img decoding="async" src={`/maskot/${cut ? "cut/" : ""}${MASCOT_PREFIX}${pose}.webp`} alt="" style={cut ? { width: "100%", height: "auto", display: "block", padding: "10px 8px 0", boxSizing: "border-box" } : { width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <p style={{ fontSize: 16, fontWeight: 800, margin: 0, letterSpacing: "-0.01em" }}>{title}</p>
@@ -475,7 +475,7 @@ function StartShiftSheet({ userId, employers, shiftTypes, onClose, onSaved }) {
   return (
     <Sheet title="Spustit směnu" onClose={onClose}>
       <div style={{ display: "flex", alignItems: "center", gap: 12, background: "var(--sp-blue-soft)", borderRadius: 18, padding: 10, marginBottom: 16 }}>
-        <div style={{ width: 56, height: 56, borderRadius: 14, overflow: "hidden", background: "#E9F2FD", flexShrink: 0 }}>
+        <div style={{ width: 56, height: 56, borderRadius: 14, overflow: "hidden", background: "var(--sp-mascot-bg, #E9F2FD)", flexShrink: 0 }}>
           <img src={`/maskot/${MASCOT_PREFIX}jde.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
         </div>
         <p style={{ fontSize: 14, fontWeight: 600, color: C.ink, margin: 0, lineHeight: 1.4 }}>Hodně štěstí na směně! Až skončíš, stačí kliknout na Ukončit.</p>
@@ -520,7 +520,7 @@ function LiveShiftBanner({ shift, employer, shiftType, onStop }) {
   return (
     <div className="spay-live-banner" style={{ background: C.blue, color: "#fff", borderRadius: 22, padding: 14, margin: "12px 16px 0", display: "flex", alignItems: "center", gap: 12, maxWidth: 520, marginLeft: "auto", marginRight: "auto", boxShadow: "0 12px 28px rgba(10,111,230,0.28)" }}>
       <style>{`@keyframes spayPulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}70%{box-shadow:0 0 0 8px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}`}</style>
-      <div style={{ width: 52, height: 52, borderRadius: 16, overflow: "hidden", background: "#E9F2FD", flexShrink: 0 }}>
+      <div style={{ width: 52, height: 52, borderRadius: 16, overflow: "hidden", background: "var(--sp-mascot-bg, #E9F2FD)", flexShrink: 0 }}>
         <img src={`/maskot/${MASCOT_PREFIX}jde.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -1596,7 +1596,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Nejbližší směny</p>
         {nextShifts.length === 0 ? (
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
-            <div style={{ width: 66, height: 76, borderRadius: 14, background: "#E9F2FD", overflow: "hidden", flexShrink: 0 }}>
+            <div style={{ width: 66, height: 76, borderRadius: 14, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", flexShrink: 0 }}>
               <img decoding="async" src={`/maskot/${MASCOT_PREFIX}sedi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
             </div>
             <p style={{ fontSize: 13, color: C.sub, margin: 0, lineHeight: 1.45 }}>Zatím nemáš nic naplánováno. Přidej si další směnu a bude tady.</p>
@@ -3118,6 +3118,37 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             <MascotCard pose="sedi" title="Volno! 😎" text={"Na tenhle den nemáš žádnou směnu. Užij si ho, nebo si nějakou přidej."} />
           </div>
         ) : (
+          <>
+          {(() => {
+            const girl = MASCOT_PREFIX === "h_";
+            let total = 0, hrs = 0; const names = [];
+            selectedShifts.forEach((s) => {
+              const emp = employers.find((e) => e.id === s.employer_id);
+              const st = shiftTypes.find((t) => t.id === s.shift_type_id);
+              if (!emp || !st) return;
+              const et = resolvedShiftType(s, st);
+              total += payForShift(s, emp, et) + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp); hrs += hoursForShift(s, et);
+              if (!names.includes(emp.name)) names.push(emp.name);
+            });
+            const where = names.join(" a\u00a0");
+            const money = `${fmtK(total)}\u00a0Kč`;
+            const todayKey = new Date().toLocaleDateString("sv-SE");
+            const diff = Math.round((new Date(`${selectedDate}T00:00:00`) - new Date(`${todayKey}T00:00:00`)) / 86400000);
+            const n = selectedShifts.length;
+            let pose, title, text;
+            if (diff < 0) {
+              pose = "palec"; title = "Dobrá práce! 💪";
+              text = `Tenhle den sis v\u00a0${where} ${girl ? "vydělala" : "vydělal"} ${money} za ${String(Math.round(hrs * 10) / 10).replace(".", ",")}\u00a0h.`;
+            } else if (diff === 0) {
+              pose = "jde"; title = "Dnes makáš! 🚀";
+              text = `${n > 1 ? `Čekají tě ${n} směny` : "Čeká tě směna"} v\u00a0${where}. Přijde ti zhruba ${money}.`;
+            } else {
+              pose = "ukazuje";
+              title = diff === 1 ? "Zítra do práce 📅" : `Za ${diff} ${diff < 5 ? "dny" : "dní"} do práce 📅`;
+              text = `${n > 1 ? "Máš tu směny" : "Máš tu směnu"} v\u00a0${where}. Vyděláš si zhruba ${money}.`;
+            }
+            return <div style={{ margin: "0 -16px 12px" }}><MascotCard pose={pose} title={title} text={text} cut /></div>;
+          })()}
           <div style={{ background: C.card, borderRadius: 16, overflow: "hidden" }}>
             {selectedShifts.map((s, i) => {
               const emp = employers.find((e) => e.id === s.employer_id);
@@ -3165,6 +3196,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
               );
             })}
           </div>
+          </>
         )}
       </div>
     </div>
@@ -3549,7 +3581,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
       {confirmDelete && (
         <div style={{ margin: "12px 16px 0", background: "var(--sp-red-soft)", borderRadius: 18, padding: 16 }}>
           <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            <div style={{ width: 64, height: 72, borderRadius: 14, background: "#E9F2FD", overflow: "hidden", flexShrink: 0 }}>
+            <div style={{ width: 64, height: 72, borderRadius: 14, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", flexShrink: 0 }}>
               <img src={`/maskot/${MASCOT_PREFIX}smutny.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
             </div>
             <div>
@@ -3608,13 +3640,6 @@ function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live }) 
         <p style={{ fontSize: 15, fontWeight: 800, color: C.ink, margin: "8px 12px 0" }}>{buddy[1]}</p>
         <p style={{ fontSize: 12, color: C.sub, margin: "4px 14px 0", lineHeight: 1.4 }}>{buddy[2]}</p>
       </div>
-      <button onClick={() => setActive("settings")} style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 10, padding: "10px", borderRadius: 16, border: "none", background: C.card, cursor: "pointer", fontFamily: FONT, textAlign: "left" }}>
-        <AvatarImg id={avatar} size={38} />
-        <span style={{ minWidth: 0 }}>
-          <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: C.ink, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{userName || "Můj profil"}</span>
-          <span style={{ display: "block", fontSize: 12, color: C.sub }}>Profil a nastavení</span>
-        </span>
-      </button>
     </aside>
   );
 }
@@ -4058,6 +4083,7 @@ function OnboardingScreen({ session, userId, shiftTypes, refresh, onComplete }) 
 function PasswordResetScreen({ onDone }) {
   const [password, setPassword] = useState("");
   const [password2, setPassword2] = useState("");
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -4117,14 +4143,14 @@ function PasswordResetScreen({ onDone }) {
 
         <div style={{ background: C.card, borderRadius: 14, overflow: "hidden", marginBottom: 14 }}>
           <input
-            type="password"
+            type={showPw ? "text" : "password"}
             placeholder="Nové heslo"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             style={{ ...inputStyle, border: "none", borderBottom: `0.5px solid ${C.line}`, borderRadius: 0 }}
           />
           <input
-            type="password"
+            type={showPw ? "text" : "password"}
             placeholder="Zopakuj nové heslo"
             value={password2}
             onChange={(e) => setPassword2(e.target.value)}
@@ -4132,6 +4158,9 @@ function PasswordResetScreen({ onDone }) {
           />
         </div>
 
+        <button type="button" onClick={() => setShowPw((v) => !v)} style={{ background: "none", border: "none", padding: "0 4px 12px", color: C.blue, fontSize: 13, fontWeight: 600, fontFamily: FONT, cursor: "pointer" }}>
+          {showPw ? "Skrýt heslo" : "Zobrazit heslo"}
+        </button>
         <ErrorText>{error}</ErrorText>
         <PrimaryButton onClick={save} disabled={saving}>
           {saving ? "Ukládám…" : "Nastavit nové heslo"}
@@ -4197,6 +4226,7 @@ export default function App() {
     "--sp-bar": "rgba(17,17,20,0.88)",
     "--sp-bar-strong": "rgba(17,17,20,0.94)",
     "--sp-blue-soft": "#172A43",
+    "--sp-mascot-bg": "transparent",
     "--sp-green-soft": "#173523",
     "--sp-red-soft": "#3B2021",
     "--sp-purple-soft": "#29233F",
@@ -4229,6 +4259,7 @@ export default function App() {
     "--sp-bar": "rgba(244,248,255,0.88)",
     "--sp-bar-strong": "rgba(255,255,255,0.96)",
     "--sp-blue-soft": "#EAF2FF",
+    "--sp-mascot-bg": "#E9F2FD",
     "--sp-green-soft": "#E9F8EE",
     "--sp-red-soft": "#FFE9EC",
     "--sp-purple-soft": "#F0EAFF",
@@ -4272,7 +4303,7 @@ export default function App() {
     return (
       <div style={{ ...themeVars, minHeight: "100vh", background: C.bg, color: C.ink, fontFamily: FONT, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
         <div style={{ width: "100%", maxWidth: 380, textAlign: "center" }}>
-          <div style={{ width: 150, height: 170, borderRadius: 26, background: "#E9F2FD", overflow: "hidden", margin: "0 auto" }}>
+          <div style={{ width: 150, height: 170, borderRadius: 26, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", margin: "0 auto" }}>
             <img src={`/maskot/${visitorPrefix()}nevi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "top" }} />
           </div>
           <p style={{ fontSize: 26, fontWeight: 800, margin: "22px 0 8px", letterSpacing: "-0.02em" }}>Odkaz už neplatí</p>
@@ -4403,6 +4434,7 @@ export default function App() {
         @keyframes spayPop { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
 
         @media (min-width: 1050px) {
+          .spay-avatar-btn { display: none !important; }
           .spay-root { padding-left: 264px; }
           .spay-tabbar { display: none !important; }
           .spay-sidenav {
