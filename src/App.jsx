@@ -3665,7 +3665,7 @@ function SplashScreen({ themeVars }) {
         @keyframes spayBar { 0% { transform: translateX(-100%) } 100% { transform: translateX(250%) } }
       `}</style>
       <div style={{ width: 210, height: 210, borderRadius: "50%", background: "#E9F2FD", overflow: "hidden", boxShadow: "0 0 0 14px rgba(255,255,255,0.12)", animation: "spayBob 1.6s ease-in-out infinite" }}>
-        <img src={`/maskot/${MASCOT_PREFIX}sedi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 80%" }} />
+        <img src={`/maskot/cut/${MASCOT_PREFIX}sedi.webp`} alt="" style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "center bottom", padding: "22px 18px 6px", boxSizing: "border-box" }} />
       </div>
       <p style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", margin: "40px 0 0" }}>{lines[i]}</p>
       <p style={{ fontSize: 15, opacity: 0.8, margin: "8px 0 0" }}>Chvilku strpení, hned to bude.</p>
