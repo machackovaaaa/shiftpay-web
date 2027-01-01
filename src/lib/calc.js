@@ -75,7 +75,20 @@ export function rawDurationLabel(startedAt, endedAt) {
 }
 
 export function fmtK(n) {
-  return Math.round(n || 0).toLocaleString("cs-CZ");
+  const v = Math.round(Number(n) || 0);
+  return (v === 0 ? 0 : v).toLocaleString("cs-CZ");
+}
+
+// Hodiny s desetinnou čárkou (22,5)
+export function fmtH(n) {
+  const v = Math.round((Number(n) || 0) * 10) / 10;
+  return (v === 0 ? 0 : v).toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
+}
+
+// Čas ve 24h formátu HH:MM (databáze může vracet i sekundy)
+export function fmtT(t) {
+  const m = String(t || "").match(/^(\d{1,2}):(\d{2})/);
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : String(t || "");
 }
 
 export function typeLabel(type) {

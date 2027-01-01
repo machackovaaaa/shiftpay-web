@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Sun, Sunset, Moon, Clock, Plus, Home, Calendar, Settings as SettingsIcon, Coins, Trash2, LogOut, X, Play, Square, ChevronRight, Briefcase, Megaphone, Martini, UtensilsCrossed, Coffee, ShoppingBag, Truck, Wrench, Copy, Pencil, CircleUserRound, Share2, FileText, FileSpreadsheet, Upload, Check } from "lucide-react";
 import { supabase } from "./lib/supabase";
-import { computeHours, computePay, hoursForShift, payForShift, effectivePauseMin, isLiveShift, liveElapsedLabel, rawDurationLabel, fmtK, typeLabel } from "./lib/calc";
+import { computeHours, computePay, hoursForShift, payForShift, effectivePauseMin, isLiveShift, liveElapsedLabel, rawDurationLabel, fmtK, fmtH, fmtT, typeLabel } from "./lib/calc";
 import Login from "./components/Login";
 import Landing from "./components/Landing";
 import { visitorPrefix } from "./lib/mascot";
@@ -25,9 +25,9 @@ const DEFAULT_SHIFT_TYPES = [
 ];
 
 const SHIFT_STATUSES = [
-  { id: "planned", label: "Plánovaná", color: C.blue, bg: "var(--sp-blue-soft)" },
-  { id: "worked", label: "Odpracovaná", color: C.green, bg: "var(--sp-green-soft)" },
-  { id: "cancelled", label: "Zrušená", color: C.red, bg: "var(--sp-red-soft)" },
+  { id: "planned", label: "Plánovaná", color: C.blue, text: "var(--sp-chip-text)", bg: "var(--sp-blue-soft)" },
+  { id: "worked", label: "Odpracovaná", color: C.green, text: "var(--sp-pos-text)", bg: "var(--sp-green-soft)" },
+  { id: "cancelled", label: "Zrušená", color: C.red, text: "var(--sp-loss-text)", bg: "var(--sp-red-soft)" },
 ];
 
 function shiftStatusMeta(status) {
@@ -1112,6 +1112,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
 
   const [monthKey, setMonthKey] = useState(currentMonthKey);
   const [trendYear, setTrendYear] = useState(new Date().getFullYear());
+  const [showAllLimits, setShowAllLimits] = useState(false);
 
   const monthDate = new Date(`${monthKey}-01T00:00:00`);
   const monthLabel = monthDate.toLocaleDateString("cs-CZ", { month: "long", year: "numeric" });
@@ -1260,6 +1261,18 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
       return { id: e.id, kind: "DPC", name: e.name || "Brigáda", used, threshold: odvodyHranice(limitYear, "DPC"), avgWeek };
     });
 
+  // Při více zaměstnavatelích ukážeme nejdřív ty, u kterých se letos něco děje.
+  const limitActive = (l) => l.used > 0 || (l.yearHours || 0) > 0 || (l.avgWeek || 0) > 0;
+  const limitScore = (l) => l.kind === "DPP" ? Math.max(l.used / l.limit, (l.yearHours || 0) / DPP_MAX_HODIN_ROCNE) : (l.avgWeek || 0) / DPC_MAX_HODIN_TYDNE;
+  const allLimits = [...dppLimits, ...dpcLimits].sort((a, b) => limitScore(b) - limitScore(a));
+  const activeLimits = allLimits.filter(limitActive);
+  const idleLimits = allLimits.filter((l) => !limitActive(l));
+  const baseLimits = activeLimits.length ? activeLimits : allLimits.slice(0, 2);
+  const shownLimits = showAllLimits ? allLimits : baseLimits;
+  const hiddenLimits = allLimits.filter((l) => !shownLimits.includes(l));
+  const shownDpp = shownLimits.filter((l) => l.kind === "DPP");
+  const shownDpc = shownLimits.filter((l) => l.kind === "DPC");
+
   const tile = (label, value, bg, color = C.ink) => (
     <div style={{
       background: bg,
@@ -1268,8 +1281,8 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
       minHeight: 78,
       boxSizing: "border-box",
     }}>
-      <p style={{ fontSize: 11, color: C.sub, margin: "0 0 5px" }}>{label}</p>
-      <p style={{ fontSize: 18, fontWeight: 700, color, margin: 0, letterSpacing: "-0.01em" }}>{value}</p>
+      <p style={{ fontSize: 12, fontWeight: 500, color: C.sub, margin: "0 0 5px" }}>{label}</p>
+      <p style={{ fontSize: 18, fontWeight: 700, color, margin: 0, letterSpacing: "-0.01em", fontVariantNumeric: "tabular-nums" }}>{value}</p>
     </div>
   );
 
@@ -1310,17 +1323,17 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         color: "#fff",
         boxShadow: "0 12px 28px rgba(10,111,230,0.22)",
       }}>
-        <p style={{ fontSize: 12, fontWeight: 500, opacity: 0.88, margin: "0 0 6px" }}>Odhad výplaty do konce měsíce</p>
-        <p style={{ fontSize: 34, fontWeight: 800, margin: 0, letterSpacing: "-0.03em" }}>{fmtK(estimatedTotal)} Kč</p>
-        <p style={{ fontSize: 11, opacity: 0.72, margin: "4px 0 0" }}>Z odpracovaných a naplánovaných směn</p>
+        <p style={{ fontSize: 13, fontWeight: 600, opacity: 0.92, margin: "0 0 6px" }}>Odhad výplaty do konce měsíce</p>
+        <p className="spay-forecast-value" style={{ fontSize: 34, fontWeight: 800, margin: 0, letterSpacing: "-0.03em", fontVariantNumeric: "tabular-nums" }}>{fmtK(estimatedTotal)} Kč</p>
+        <p style={{ fontSize: 12, opacity: 0.85, margin: "4px 0 0" }}>Z odpracovaných a naplánovaných směn</p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14 }}>
           <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 12, padding: "9px 11px" }}>
-            <p style={{ fontSize: 11, opacity: 0.85, margin: 0 }}>Vyděláno</p>
-            <p style={{ fontSize: 16, fontWeight: 700, margin: "2px 0 0" }}>{fmtK(workedTotals.total)} Kč</p>
+            <p style={{ fontSize: 12, opacity: 0.9, margin: 0 }}>Vyděláno</p>
+            <p style={{ fontSize: 18, fontWeight: 700, margin: "2px 0 0", fontVariantNumeric: "tabular-nums" }}>{fmtK(workedTotals.total)} Kč</p>
           </div>
           <div style={{ background: "rgba(255,255,255,0.14)", borderRadius: 12, padding: "9px 11px" }}>
-            <p style={{ fontSize: 11, opacity: 0.85, margin: 0 }}>Naplánováno</p>
-            <p style={{ fontSize: 16, fontWeight: 700, margin: "2px 0 0" }}>{fmtK(plannedTotals.total)} Kč</p>
+            <p style={{ fontSize: 12, opacity: 0.9, margin: 0 }}>Naplánováno</p>
+            <p style={{ fontSize: 18, fontWeight: 700, margin: "2px 0 0", fontVariantNumeric: "tabular-nums" }}>{fmtK(plannedTotals.total)} Kč</p>
           </div>
         </div>
       </div>
@@ -1331,33 +1344,33 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         const pl = (k, a, b, c) => (k === 1 ? a : k < 5 && k > 0 ? b : c);
         let m;
         if (n === 0 && p === 0) m = ["nevi", "Tenhle měsíc je zatím prázdný", "Přidej první směnu přes modré + a hned uvidíš, kolik vyděláš."];
-        else if (p > 0 && n === 0) m = ["palec", "Máš to naplánované!", `Čeká tě ${p} ${pl(p, "směna", "směny", "směn")}. Hodně štěstí!`];
-        else if (p > 0) m = ["palec", "Jen tak dál!", `Máš ${n} ${pl(n, "odpracovanou směnu", "odpracované směny", "odpracovaných směn")} a ${p} ${pl(p, "naplánovanou", "naplánované", "naplánovaných")}.`];
-        else if (monthKey === currentMonthKey) m = ["skace", "Paráda, makáš!", `Tento měsíc už máš ${n} ${pl(n, "směnu", "směny", "směn")}. Naplánuj si další.`];
-        else m = ["skace", "Hezký měsíc!", `Odpracováno ${n} ${pl(n, "směna", "směny", "směn")} za ${fmtK(workedTotals.total)} Kč.`];
+        else if (p > 0 && n === 0) m = ["palec", "Máš to naplánované!", `Čeká tě ${p}\u00a0${pl(p, "směna", "směny", "směn")}. Hodně štěstí!`];
+        else if (p > 0) m = ["palec", "Jen tak dál!", `Máš ${n}\u00a0${pl(n, "odpracovanou směnu", "odpracované směny", "odpracovaných směn")} a ${p}\u00a0${pl(p, "naplánovanou", "naplánované", "naplánovaných")}.`];
+        else if (monthKey === currentMonthKey) m = ["skace", "Paráda, makáš!", `Tento měsíc už máš ${n}\u00a0${pl(n, "směnu", "směny", "směn")}. Naplánuj si další.`];
+        else m = ["skace", "Hezký měsíc!", `Odpracováno ${n}\u00a0${pl(n, "směna", "směny", "směn")} za ${fmtK(workedTotals.total)} Kč.`];
         return <div className="spay-overview-mascot"><MascotCard pose={m[0]} title={m[1]} text={m[2]} /></div>;
       })()}
 
-      <div className="spay-overview-summary" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
-        <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: "0 0 12px" }}>Souhrn měsíce</p>
+      <div className="spay-overview-summary" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "var(--sp-shadow)" }}>
+        <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: "0 0 12px" }}>Souhrn měsíce</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
           {tile("Směny", String(workedShifts.length), "var(--sp-muted-card)")}
-          {tile("Odpracováno", `${String(Math.round(monthHours * 10) / 10).replace(".", ",")} h`, "var(--sp-muted-card)")}
+          {tile("Odpracováno", `${fmtH(monthHours)} h`, "var(--sp-muted-card)")}
           {tile("Mzda", `${fmtK(wageTotal)} Kč`, "var(--sp-wage-soft)", "var(--sp-wage-text)")}
           {tile("Dýška", `${fmtK(tipsTotal)} Kč`, "var(--sp-muted-card)")}
           {tile("Bonusy", `${fmtK(bonusesTotal)} Kč`, "var(--sp-muted-card)")}
-          {tile("Jídlo / pití", `−${fmtK(deductionsTotal)} Kč`, "var(--sp-muted-card)", "var(--sp-deduction-text)")}
+          {tile("Jídlo / pití", Math.round(deductionsTotal) > 0 ? `−${fmtK(deductionsTotal)} Kč` : "0 Kč", "var(--sp-muted-card)", Math.round(deductionsTotal) > 0 ? "var(--sp-deduction-text)" : C.ink)}
         </div>
         <div style={{ marginTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--sp-total-soft)", color: "var(--sp-total-text)", borderRadius: 14, padding: "12px 14px" }}>
-          <span style={{ fontSize: 13 }}>Celkem tento měsíc</span>
+          <span style={{ fontSize: 14, fontWeight: 600 }}>Celkem tento měsíc</span>
           <span style={{ fontSize: 18, fontWeight: 800 }}>{fmtK(monthTotal)} Kč</span>
         </div>
       </div>
 
       {(dppLimits.length > 0 || dpcLimits.length > 0) && (
-        <div className="spay-overview-limit" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
-          <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Limity podle zákona</p>
-          {dppLimits.map((l) => {
+        <div className="spay-overview-limit" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "var(--sp-shadow)" }}>
+          <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: 0 }}>Limity podle zákona</p>
+          {shownDpp.map((l) => {
             const pct = Math.min(100, Math.round((l.used / l.limit) * 100));
             const over = l.used > l.limit;
             const near = !over && pct >= 85;
@@ -1365,20 +1378,20 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
             const hPct = Math.min(100, Math.round((l.yearHours / DPP_MAX_HODIN_ROCNE) * 100));
             const hOver = l.yearHours > DPP_MAX_HODIN_ROCNE;
             return (
-              <div key={l.id} style={{ marginTop: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: C.ink, fontWeight: 600 }}>
-                  <span>{l.name} · DPP</span>
-                  <span style={{ color: C.sub, fontWeight: 500 }}>{fmtK(l.used)} / {fmtK(l.limit)} Kč</span>
+              <div key={l.id} className="spay-limit-row" style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.line}` }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 14, color: C.ink, fontWeight: 600 }}>
+                  <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.name} <span style={{ color: C.sub, fontWeight: 500 }}>· DPP</span></span>
+                  <span style={{ color: C.sub, fontWeight: 500, fontSize: 13, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{fmtK(l.used)} / {fmtK(l.limit)} Kč</span>
                 </div>
                 <div style={{ height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 6 }}>
                   <div style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: color }} />
                 </div>
-                <p style={{ fontSize: 12, color: over ? C.red : C.sub, margin: "6px 0 0" }}>
+                <p style={{ fontSize: 13, color: over ? "var(--sp-loss-text)" : near ? "var(--sp-warn-text)" : C.sub, margin: "6px 0 0" }}>
                   {over ? `Nad limitem o ${fmtK(l.used - l.limit)} Kč – z celé odměny se platí odvody` : `Do odvodů zbývá ${fmtK(l.limit - l.used)} Kč${near ? " – blížíš se k limitu" : " · v pořádku ✓"}`}
                 </p>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: hOver ? C.red : C.sub, marginTop: 8 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: hOver ? "var(--sp-loss-text)" : C.sub, marginTop: 8, fontVariantNumeric: "tabular-nums" }}>
                   <span>Hodiny za rok {limitYear}</span>
-                  <span>{String(Math.round(l.yearHours * 10) / 10).replace(".", ",")} / {DPP_MAX_HODIN_ROCNE} h</span>
+                  <span>{fmtH(l.yearHours)} / {DPP_MAX_HODIN_ROCNE} h</span>
                 </div>
                 <div style={{ height: 5, borderRadius: 4, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 4 }}>
                   <div style={{ width: `${Math.max(hPct, 2)}%`, height: "100%", borderRadius: 4, background: hOver ? C.red : hPct >= 85 ? C.orange : C.navy }} />
@@ -1386,33 +1399,43 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
               </div>
             );
           })}
-          {dpcLimits.map((l) => {
+          {shownDpc.map((l) => {
             const pct = Math.min(100, Math.round((l.avgWeek / DPC_MAX_HODIN_TYDNE) * 100));
             const over = l.avgWeek > DPC_MAX_HODIN_TYDNE;
             return (
-              <div key={l.id} style={{ marginTop: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: C.ink, fontWeight: 600 }}>
-                  <span>{l.name} · DPČ</span>
-                  <span style={{ color: C.sub, fontWeight: 500 }}>Ø {String(Math.round(l.avgWeek * 10) / 10).replace(".", ",")} / {DPC_MAX_HODIN_TYDNE} h týdně</span>
+              <div key={l.id} className="spay-limit-row" style={{ marginTop: 14, paddingTop: 14, borderTop: `1px solid ${C.line}` }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 10, fontSize: 14, color: C.ink, fontWeight: 600 }}>
+                  <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{l.name} <span style={{ color: C.sub, fontWeight: 500 }}>· DPČ</span></span>
+                  <span style={{ color: C.sub, fontWeight: 500, fontSize: 13, whiteSpace: "nowrap" }}>Ø {fmtH(l.avgWeek)} / {DPC_MAX_HODIN_TYDNE} h týdně</span>
                 </div>
                 <div style={{ height: 8, borderRadius: 5, background: "var(--sp-blue-soft)", overflow: "hidden", marginTop: 6 }}>
                   <div style={{ width: `${Math.max(pct, 2)}%`, height: "100%", borderRadius: 5, background: over ? C.red : pct >= 85 ? C.orange : C.blue }} />
                 </div>
-                <p style={{ fontSize: 12, color: over ? C.red : C.sub, margin: "6px 0 0" }}>
+                <p style={{ fontSize: 13, color: over ? "var(--sp-loss-text)" : C.sub, margin: "6px 0 0" }}>
                   {over ? "Průměr za posledních 52 týdnů je nad polovinou úvazku" : "Průměr za posledních 52 týdnů · v pořádku ✓"}
                   {" · "}{l.used >= l.threshold ? `odvody se platí (od ${fmtK(l.threshold)} Kč)` : `bez odvodů (do ${fmtK(l.threshold - 1)} Kč)`}
                 </p>
               </div>
             );
           })}
+          {(hiddenLimits.length > 0 || showAllLimits) && allLimits.length > baseLimits.length && (
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.line}`, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <span style={{ fontSize: 13, color: C.sub, minWidth: 0 }}>
+                {showAllLimits ? "Zobrazeny všechny brigády" : `${hiddenLimits.length} ${hiddenLimits.length === 1 ? "další brigáda" : hiddenLimits.length < 5 ? "další brigády" : "dalších brigád"} bez výdělku`}
+              </span>
+              <button type="button" className="spay-link-btn" onClick={() => setShowAllLimits((v) => !v)} style={{ border: "none", background: "var(--sp-blue-soft)", color: "var(--sp-chip-text)", borderRadius: 999, padding: "6px 12px", fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: "pointer", whiteSpace: "nowrap" }}>
+                {showAllLimits ? "Skrýt" : "Zobrazit"}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      <div className="spay-overview-trends" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 18, padding: "15px" }}>
+      <div className="spay-overview-trends" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "var(--sp-shadow)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div>
-            <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Trendy</p>
-            <p style={{ fontSize: 11, color: C.sub, margin: "4px 0 0" }}>Porovnání měsíců a roků</p>
+            <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: 0 }}>Trendy</p>
+            <p style={{ fontSize: 12, color: C.sub, margin: "4px 0 0" }}>Porovnání měsíců a roků</p>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -1437,35 +1460,38 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, marginTop: 13 }}>
-          <div style={{ background: "var(--sp-muted-card)", borderRadius: 13, padding: "11px 12px" }}>
-            <p style={{ fontSize: 10, color: C.sub, margin: 0 }}>Vybraný měsíc</p>
-            <p style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: "4px 0 0" }}>{fmtK(workedTotals.total)} Kč</p>
+          <div style={{ background: "var(--sp-muted-card)", borderRadius: 14, padding: "12px" }}>
+            <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>Vybraný měsíc</p>
+            <p style={{ fontSize: 17, fontWeight: 700, color: C.ink, margin: "4px 0 0", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtK(workedTotals.total)} Kč</p>
           </div>
-          <div style={{ background: "var(--sp-muted-card)", borderRadius: 13, padding: "11px 12px" }}>
-            <p style={{ fontSize: 10, color: C.sub, margin: 0 }}>Předchozí měsíc</p>
-            <p style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: "4px 0 0" }}>{fmtK(previousTotals.total)} Kč</p>
+          <div style={{ background: "var(--sp-muted-card)", borderRadius: 14, padding: "12px" }}>
+            <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>Předchozí měsíc</p>
+            <p style={{ fontSize: 17, fontWeight: 700, color: C.ink, margin: "4px 0 0", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtK(previousTotals.total)} Kč</p>
           </div>
-          <div style={{ background: "var(--sp-muted-card)", borderRadius: 13, padding: "11px 12px" }}>
-            <p style={{ fontSize: 10, color: C.sub, margin: 0 }}>Stejný měsíc loni</p>
-            <p style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: "4px 0 0" }}>{fmtK(lastYearTotals.total)} Kč</p>
+          <div style={{ background: "var(--sp-muted-card)", borderRadius: 14, padding: "12px" }}>
+            <p style={{ fontSize: 12, color: C.sub, margin: 0 }}>Stejný měsíc loni</p>
+            <p style={{ fontSize: 17, fontWeight: 700, color: C.ink, margin: "4px 0 0", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{fmtK(lastYearTotals.total)} Kč</p>
           </div>
         </div>
 
         <div style={{ marginTop: 15 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(12, minmax(0, 1fr))", alignItems: "end", gap: 4, height: 96 }}>
+          <div className="spay-trend-chart" style={{ display: "grid", gridTemplateColumns: "repeat(12, minmax(0, 1fr))", alignItems: "end", gap: 4, height: 132 }}>
             {trendMonths.map((m) => {
-              const height = m.total <= 0 ? 5 : Math.max(10, Math.round((m.total / trendMax) * 78));
+              const height = m.total <= 0 ? 4 : Math.max(10, Math.round((m.total / trendMax) * 84));
+              const short = m.total >= 1000 ? `${(Math.round(m.total / 100) / 10).toLocaleString("cs-CZ")}\u00a0tis.` : fmtK(m.total);
               const active = m.key === monthKey;
               return (
                 <div key={m.key} style={{ minWidth: 0, height: "100%", display: "flex", flexDirection: "column", justifyContent: "flex-end", alignItems: "center", gap: 5 }}>
+                  {m.total > 0 && <span className="spay-trend-val" style={{ fontSize: 10, fontWeight: 700, color: active ? C.blue : C.sub, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{short}</span>}
                   <button
                     type="button"
                     onClick={() => setMonthKey(m.key)}
                     title={`${m.label}: ${fmtK(m.total)} Kč`}
                     aria-label={`Zobrazit ${m.label}, ${fmtK(m.total)} Kč`}
+                    className="spay-trend-bar"
                     style={{
                       width: "72%",
-                      maxWidth: 24,
+                      maxWidth: 26,
                       height,
                       border: "none",
                       padding: 0,
@@ -1484,7 +1510,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
                       padding: 0,
                       cursor: "pointer",
                       fontFamily: FONT,
-                      fontSize: 9,
+                      fontSize: 11,
                       color: active ? C.blue : C.sub,
                       fontWeight: active ? 700 : 500,
                       textTransform: "capitalize",
@@ -1501,59 +1527,59 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         <div style={{ height: 1, background: C.line, margin: "13px 0 11px" }} />
 
         <div style={{ background: "var(--sp-muted-card)", borderRadius: 13, padding: "12px" }}>
-          <p style={{ fontSize: 10, fontWeight: 700, color: C.sub, margin: "0 0 9px" }}>
+          <p style={{ fontSize: 12, fontWeight: 700, color: C.sub, margin: "0 0 9px" }}>
             Srovnání
           </p>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: "7px 12px", alignItems: "center" }}>
-            <span style={{ fontSize: 11, color: C.ink }}>Výdělek</span>
-            <span style={{ fontSize: 10, color: C.sub, textAlign: "right" }}>vs. měsíc</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: C.ink }}>Výdělek</span>
+            <span style={{ fontSize: 12, color: C.sub, textAlign: "right" }}>vs. měsíc</span>
             <span style={{
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: 700,
-              color: earningsChange == null ? C.sub : earningsChange >= 0 ? C.green : C.red,
+              color: earningsChange == null || Math.round(earningsChange) === 0 ? C.sub : earningsChange > 0 ? "var(--sp-pos-text)" : "var(--sp-loss-text)",
               textAlign: "right",
               whiteSpace: "nowrap"
             }}>
-              {earningsChange == null ? "—" : `${earningsChange >= 0 ? "+" : ""}${Math.round(earningsChange)} %`}
+              {earningsChange == null ? "—" : `${Math.round(earningsChange) > 0 ? "+" : Math.round(earningsChange) < 0 ? "−" : ""}${Math.abs(Math.round(earningsChange))} %`}
             </span>
 
-            <span style={{ fontSize: 11, color: C.ink }}></span>
-            <span style={{ fontSize: 10, color: C.sub, textAlign: "right" }}>vs. loni</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: C.ink }}></span>
+            <span style={{ fontSize: 12, color: C.sub, textAlign: "right" }}>vs. loni</span>
             <span style={{
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: 700,
-              color: yearEarningsChange == null ? C.sub : yearEarningsChange >= 0 ? C.green : C.red,
+              color: yearEarningsChange == null || Math.round(yearEarningsChange) === 0 ? C.sub : yearEarningsChange > 0 ? "var(--sp-pos-text)" : "var(--sp-loss-text)",
               textAlign: "right",
               whiteSpace: "nowrap"
             }}>
-              {yearEarningsChange == null ? "—" : `${yearEarningsChange >= 0 ? "+" : ""}${Math.round(yearEarningsChange)} %`}
+              {yearEarningsChange == null ? "—" : `${Math.round(yearEarningsChange) > 0 ? "+" : Math.round(yearEarningsChange) < 0 ? "−" : ""}${Math.abs(Math.round(yearEarningsChange))} %`}
             </span>
 
             <div style={{ gridColumn: "1 / -1", height: 1, background: C.line, margin: "2px 0" }} />
 
-            <span style={{ fontSize: 11, color: C.ink }}>Hodiny</span>
-            <span style={{ fontSize: 10, color: C.sub, textAlign: "right" }}>vs. měsíc</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: C.ink }}>Hodiny</span>
+            <span style={{ fontSize: 12, color: C.sub, textAlign: "right" }}>vs. měsíc</span>
             <span style={{
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: 700,
-              color: hoursChange == null ? C.sub : hoursChange >= 0 ? C.green : C.red,
+              color: hoursChange == null || Math.round(hoursChange) === 0 ? C.sub : hoursChange > 0 ? "var(--sp-pos-text)" : "var(--sp-loss-text)",
               textAlign: "right",
               whiteSpace: "nowrap"
             }}>
-              {hoursChange == null ? "—" : `${hoursChange >= 0 ? "+" : ""}${Math.round(hoursChange)} %`}
+              {hoursChange == null ? "—" : `${Math.round(hoursChange) > 0 ? "+" : Math.round(hoursChange) < 0 ? "−" : ""}${Math.abs(Math.round(hoursChange))} %`}
             </span>
 
-            <span style={{ fontSize: 11, color: C.ink }}></span>
-            <span style={{ fontSize: 10, color: C.sub, textAlign: "right" }}>vs. loni</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: C.ink }}></span>
+            <span style={{ fontSize: 12, color: C.sub, textAlign: "right" }}>vs. loni</span>
             <span style={{
-              fontSize: 11,
+              fontSize: 13,
               fontWeight: 700,
-              color: yearHoursChange == null ? C.sub : yearHoursChange >= 0 ? C.green : C.red,
+              color: yearHoursChange == null || Math.round(yearHoursChange) === 0 ? C.sub : yearHoursChange > 0 ? "var(--sp-pos-text)" : "var(--sp-loss-text)",
               textAlign: "right",
               whiteSpace: "nowrap"
             }}>
-              {yearHoursChange == null ? "—" : `${yearHoursChange >= 0 ? "+" : ""}${Math.round(yearHoursChange)} %`}
+              {yearHoursChange == null ? "—" : `${Math.round(yearHoursChange) > 0 ? "+" : Math.round(yearHoursChange) < 0 ? "−" : ""}${Math.abs(Math.round(yearHoursChange))} %`}
             </span>
           </div>
         </div>
@@ -1561,7 +1587,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         <div
           style={{
             marginTop: 8,
-            background: "var(--sp-red-soft)",
+            background: cancelledLoss > 0 ? "var(--sp-red-soft)" : "var(--sp-muted-card)",
             borderRadius: 13,
             padding: "12px",
             display: "flex",
@@ -1571,8 +1597,8 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
           }}
         >
           <div>
-            <p style={{ fontSize: 10, color: C.sub, margin: 0 }}>Ztráta</p>
-            <p style={{ fontSize: 11, color: C.sub, margin: "4px 0 0" }}>
+            <p style={{ fontSize: 12, fontWeight: 700, color: C.sub, margin: 0 }}>Ztráta za zrušené směny</p>
+            <p style={{ fontSize: 13, color: C.sub, margin: "4px 0 0" }}>
               {cancelledShifts.length === 0
                 ? "Žádné zrušené směny"
                 : `${cancelledShifts.length} ${cancelledShifts.length === 1 ? "zrušená směna" : cancelledShifts.length < 5 ? "zrušené směny" : "zrušených směn"}`}
@@ -1593,8 +1619,8 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
         </div>
       </div>
 
-      <div className="spay-overview-upcoming" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "0 4px 18px rgba(11,42,91,0.05)" }}>
-        <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>Nejbližší směny</p>
+      <div className="spay-overview-upcoming" style={{ margin: "14px 16px 0", background: C.card, borderRadius: 20, padding: "16px", boxShadow: "var(--sp-shadow)" }}>
+        <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: 0 }}>Nejbližší směny</p>
         {nextShifts.length === 0 ? (
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
             <div style={{ width: 66, height: 76, borderRadius: 14, background: "var(--sp-mascot-bg, #E9F2FD)", overflow: "hidden", flexShrink: 0 }}>
@@ -1613,10 +1639,10 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
             <div key={sh.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 0 0", marginTop: i ? 11 : 8, borderTop: i ? `0.5px solid ${C.line}` : "none" }}>
               <div style={{ width: 4, alignSelf: "stretch", minHeight: 34, borderRadius: 4, background: emp?.icon_color || C.blue, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ fontSize: 13, fontWeight: 700, color: C.ink, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{emp?.name || "Směna"}</p>
-                <p style={{ fontSize: 11, color: C.sub, margin: "3px 0 0" }}>{d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" })}{eff ? ` · ${eff.start_time}–${eff.end_time}` : ""}</p>
+                <p style={{ fontSize: 14, fontWeight: 700, color: C.ink, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{emp?.name || "Směna"}</p>
+                <p style={{ fontSize: 12, color: C.sub, margin: "3px 0 0" }}>{d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" })}{eff ? ` · ${fmtT(eff.start_time)}–${fmtT(eff.end_time)}` : ""}</p>
               </div>
-              <span style={{ fontSize: 10, fontWeight: 700, color: C.blue, background: "var(--sp-blue-soft)", borderRadius: 8, padding: "3px 8px", whiteSpace: "nowrap" }}>{when}</span>
+              <span className="spay-chip" style={{ fontSize: 12, fontWeight: 700, color: "var(--sp-chip-text)", background: "var(--sp-blue-soft)", borderRadius: 999, padding: "4px 10px", whiteSpace: "nowrap" }}>{when}</span>
             </div>
           );
         })}
@@ -1776,7 +1802,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
       hours += hoursForShift(s, effectiveType);
       total += payForShift(s, emp, effectiveType) + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp);
     });
-    return `${items.length} ${items.length === 1 ? "směna" : items.length >= 2 && items.length <= 4 ? "směny" : "směn"} · ${Math.round(hours * 10) / 10} h · ${fmtK(total)} Kč`;
+    return `${items.length} ${items.length === 1 ? "směna" : items.length >= 2 && items.length <= 4 ? "směny" : "směn"} · ${fmtH(hours)} h · ${fmtK(total)} Kč`;
   };
 
   const renderShift = (s, i, items) => {
@@ -1837,10 +1863,10 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ fontSize: 14, fontWeight: 600, color: C.ink, margin: 0 }}>{emp.name}</p>
             <p style={{ fontSize: 11, color: C.sub, margin: "3px 0 0" }}>
-              {effectiveType.start_time}–{effectiveType.end_time} · {typeLabel(emp.type)}
+              {fmtT(effectiveType.start_time)}–{fmtT(effectiveType.end_time)} · {typeLabel(emp.type)}
             </p>
             {s.note && (
-              <p style={{ fontSize: 10, color: C.sub, margin: "3px 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <p style={{ fontSize: 12, color: C.sub, margin: "3px 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {s.note}
               </p>
             )}
@@ -1848,12 +1874,12 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
 
           <span
             style={{
-              fontSize: 9,
+              fontSize: 11,
               fontWeight: 700,
-              color: statusMeta.color,
+              color: statusMeta.text || statusMeta.color,
               background: statusMeta.bg,
-              borderRadius: 8,
-              padding: "3px 7px",
+              borderRadius: 999,
+              padding: "3px 8px",
               whiteSpace: "nowrap",
             }}
           >
@@ -1862,7 +1888,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
 
           <div style={{ textAlign: "right", flexShrink: 0, minWidth: 62 }}>
             <p style={{ fontSize: 13, color: C.ink, margin: 0 }}>{fmtK(pay + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp))} Kč</p>
-            <p style={{ fontSize: 11, color: C.sub, margin: "2px 0 0" }}>{Math.round(hours * 10) / 10} h</p>
+            <p style={{ fontSize: 11, color: C.sub, margin: "2px 0 0" }}>{fmtH(hours)} h</p>
           </div>
 
           <ChevronRight size={15} color={C.line} />
@@ -2003,15 +2029,15 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
             <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
               <div style={{ width: 4, alignSelf: "stretch", minHeight: 46, borderRadius: 4, background: emp.icon_color || C.blue }} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ fontSize: 15, fontWeight: 700, color: C.ink, margin: 0 }}>{emp.name}</p>
+                <p className="spay-card-title" style={{ fontSize: 16, fontWeight: 700, color: C.ink, margin: 0 }}>{emp.name}</p>
                 <p style={{ fontSize: 11, color: C.sub, margin: "4px 0 0" }}>
-                  {d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" })} · {effectiveType.start_time}–{effectiveType.end_time} · {typeLabel(emp.type)}
+                  {d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" })} · {fmtT(effectiveType.start_time)}–{fmtT(effectiveType.end_time)} · {typeLabel(emp.type)}
                 </p>
               </div>
-              <span style={{ fontSize: 9, fontWeight: 700, color: C.blue, background: "var(--sp-blue-soft)", borderRadius: 8, padding: "3px 7px" }}>Plánovaná</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: "var(--sp-chip-text)", background: "var(--sp-blue-soft)", borderRadius: 999, padding: "3px 8px" }}>Plánovaná</span>
               <div style={{ textAlign: "right", flexShrink: 0 }}>
                 <p style={{ fontSize: 13, color: C.ink, margin: 0 }}>{fmtK(pay + (Number(nextShift.tip) || 0))} Kč</p>
-                <p style={{ fontSize: 11, color: C.sub, margin: "2px 0 0" }}>{Math.round(hours * 10) / 10} h</p>
+                <p style={{ fontSize: 11, color: C.sub, margin: "2px 0 0" }}>{fmtH(hours)} h</p>
               </div>
               <ChevronRight size={15} color={C.blue} />
             </div>
@@ -2022,7 +2048,7 @@ function ShiftsScreen({ employers, shiftTypes, shifts, onAdd, onStart, onEdit, r
 
       {monthStats.count > 0 && (
         <div className="spay-shifts-month">
-          <MascotCard pose="palec" title={`Tento měsíc ${fmtK(monthStats.total)} Kč`} text={`${monthStats.count} ${monthStats.count === 1 ? "směna" : monthStats.count < 5 ? "směny" : "směn"} · ${String(Math.round(monthStats.hours * 10) / 10).replace(".", ",")} h`}>
+          <MascotCard pose="palec" title={`Tento měsíc ${fmtK(monthStats.total)} Kč`} text={`${monthStats.count} ${monthStats.count === 1 ? "směna" : monthStats.count < 5 ? "směny" : "směn"} · ${fmtH(monthStats.hours)} h`}>
             <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 7 }}>
               {monthStats.byEmp.map((x) => (
                 <div key={x.id}>
@@ -2564,7 +2590,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             <div style="flex:1;min-width:0;">
               <div style="font-size:17px;font-weight:700;margin-bottom:4px;">${emp.name}</div>
               <div style="font-size:13px;color:#5A6B86;">
-                ${effectiveType.start_time}–${effectiveType.end_time} · ${typeLabel(emp.type)} · ${Math.round(hours * 10) / 10} h
+                ${fmtT(effectiveType.start_time)}–${fmtT(effectiveType.end_time)} · ${typeLabel(emp.type)} · ${fmtH(hours)} h
               </div>
               ${s.note ? `<div style="font-size:12px;color:#5A6B86;margin-top:4px;">${s.note}</div>` : ""}
             </div>
@@ -2605,7 +2631,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             </div>
             <div style="text-align:right;">
               <div style="font-size:13px;opacity:0.85;">Odpracováno</div>
-              <div style="font-size:24px;font-weight:800;margin-top:4px;">${String(Math.round(totalHours * 10) / 10).replace(".", ",")} h</div>
+              <div style="font-size:24px;font-weight:800;margin-top:4px;">${fmtH(totalHours)} h</div>
             </div>
           </div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;margin-bottom:28px;">
@@ -2999,7 +3025,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
       <div className="spay-cal-grid" style={{ margin: "18px 16px 0", background: C.card, borderRadius: 18, padding: "14px 12px 12px" }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 4, marginBottom: 6 }}>
           {["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].map((d) => (
-            <div key={d} style={{ textAlign: "center", fontSize: 10, fontWeight: 600, color: C.sub, padding: "4px 0" }}>{d}</div>
+            <div key={d} style={{ textAlign: "center", fontSize: 12, fontWeight: 600, color: C.sub, padding: "4px 0" }}>{d}</div>
           ))}
         </div>
 
@@ -3141,7 +3167,7 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
             if (diff < 0) {
               if (JOB_POSE[jobIcon]) src = `/maskot/prace/${MASCOT_PREFIX}${JOB_POSE[jobIcon]}.webp`;
               pose = "palec"; title = "Dobrá práce! 💪";
-              text = `Tenhle den sis v\u00a0${where} ${girl ? "vydělala" : "vydělal"} ${money} za ${String(Math.round(hrs * 10) / 10).replace(".", ",")}\u00a0h.`;
+              text = `Tenhle den sis v\u00a0${where} ${girl ? "vydělala" : "vydělal"} ${money} za ${fmtH(hrs)}\u00a0h.`;
             } else if (diff === 0) {
               pose = "jde"; title = "Dnes makáš! 🚀";
               text = `${n > 1 ? `Čekají tě ${n} směny` : "Čeká tě směna"} v\u00a0${where}. Přijde ti zhruba ${money}.`;
@@ -3184,12 +3210,12 @@ function CalendarScreen({ employers, shiftTypes, shifts, userName, onEdit, onAdd
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                       <p style={{ fontSize: 14, fontWeight: 700, color: C.ink, margin: 0 }}>{emp.name}</p>
-                      <span style={{ fontSize: 9, fontWeight: 700, color: meta.color, background: meta.bg, borderRadius: 7, padding: "2px 6px" }}>{meta.label}</span>
+                      <span style={{ fontSize: 11, fontWeight: 700, color: meta.text || meta.color, background: meta.bg, borderRadius: 999, padding: "2px 8px" }}>{meta.label}</span>
                     </div>
                     <p style={{ fontSize: 11, color: C.sub, margin: "3px 0 0" }}>
-                      {effectiveType.start_time}–{effectiveType.end_time} · {Math.round(hours * 10) / 10} h
+                      {fmtT(effectiveType.start_time)}–{fmtT(effectiveType.end_time)} · {fmtH(hours)} h
                     </p>
-                    {s.note && <p style={{ fontSize: 10, color: C.sub, margin: "3px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.note}</p>}
+                    {s.note && <p style={{ fontSize: 12, color: C.sub, margin: "3px 0 0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.note}</p>}
                   </div>
                   <div style={{ textAlign: "right", flexShrink: 0 }}>
                     <p style={{ fontSize: 13, fontWeight: 600, color: C.ink, margin: 0 }}>{fmtK(pay + (Number(s.tip) || 0) + (Number(s.bonus) || 0) - consumptionDeduction(s, emp))} Kč</p>
@@ -3480,7 +3506,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
               <div style={{ width: 4, minHeight: 42, alignSelf: "stretch", borderRadius: 4, background: t.color || ICON_COLORS[t.icon] || C.blue, flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontSize: 15, color: C.ink, margin: 0 }}>{t.name}</p>
-                <p style={{ fontSize: 12, color: C.sub, margin: "1px 0 0" }}>{t.start_time}–{t.end_time} · pauza {t.pause_min} min{t.surcharge_pct ? ` · +${t.surcharge_pct}%` : ""}</p>
+                <p style={{ fontSize: 12, color: C.sub, margin: "1px 0 0" }}>{fmtT(t.start_time)}–{fmtT(t.end_time)} · pauza {t.pause_min} min{t.surcharge_pct ? ` · +${t.surcharge_pct} %` : ""}</p>
               </div>
 
               <button
@@ -3574,8 +3600,8 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
       <SectionHeader>Účet</SectionHeader>
       <GroupedList>
         <button onClick={onLogout} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "none", border: "none", cursor: "pointer", textAlign: "left" }}>
-          <LogOut size={17} color={C.red} />
-          <span style={{ fontSize: 15, color: C.red }}>Odhlásit se</span>
+          <LogOut size={17} color={C.sub} />
+          <span style={{ fontSize: 15, color: C.ink, fontWeight: 600 }}>Odhlásit se</span>
         </button>
       </GroupedList>
       {!confirmDelete && (
@@ -3677,7 +3703,7 @@ function TabBar({ active, setActive, onAdd, avatar }) {
         return (
           <button key={id} onClick={() => setActive(id)} style={{ flex: 1, background: "none", border: "none", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, cursor: "pointer", fontFamily: FONT }}>
             {id === "settings" ? <AvatarImg id={avatar} size={24} ring={isActive} /> : <Icon size={23} strokeWidth={isActive ? 2.3 : 1.8} color={isActive ? C.blue : C.sub} />}
-            <span style={{ fontSize: 10, fontWeight: isActive ? 600 : 500, color: isActive ? C.blue : C.sub }}>{label}</span>
+            <span style={{ fontSize: 11, fontWeight: isActive ? 600 : 500, color: isActive ? C.blue : C.sub }}>{label}</span>
           </button>
         );
       })}
@@ -4258,6 +4284,11 @@ export default function App() {
     "--sp-trend": "#2A3546",
     "--sp-blue-panel": "#172335",
     "--sp-blue-border": "#29466D",
+    "--sp-shadow": "0 1px 0 rgba(255,255,255,0.03), 0 6px 20px rgba(0,0,0,0.28)",
+    "--sp-pos-text": "#4ADE80",
+    "--sp-warn-text": "#F5B04A",
+    "--sp-chip-text": "#8CBDFF",
+    "--sp-focus": "#5AA2FF",
   } : {
     "--sp-bg": "#F4F8FF",
     "--sp-card": "#FFFFFF",
@@ -4291,6 +4322,11 @@ export default function App() {
     "--sp-trend": "#EAF2FF",
     "--sp-blue-panel": "#F4F8FF",
     "--sp-blue-border": "#DCE6F5",
+    "--sp-shadow": "0 4px 18px rgba(11,42,91,0.06)",
+    "--sp-pos-text": "#1A7F43",
+    "--sp-warn-text": "#A35F00",
+    "--sp-chip-text": "#0A5FC4",
+    "--sp-focus": "#0A6FE6",
   };
 
   const userId = session?.user?.id;
@@ -4442,7 +4478,16 @@ export default function App() {
         .spay-cal-chips { display: none; }
         .spay-shifts-month, .spay-settings-tip { display: none; }
         @keyframes spayPop { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
-        .spay-sidenav-logout:hover { background: var(--sp-blue-soft) !important; color: #E5484D !important; }
+        .spay-sidenav-logout:hover { background: var(--sp-blue-soft) !important; color: var(--sp-ink) !important; }
+        /* Jednotné stavy ovládacích prvků */
+        .spay-root button, .spay-root a, .spay-root select { transition: background-color .15s ease, color .15s ease, box-shadow .15s ease, transform .1s ease, opacity .15s ease; }
+        .spay-root button:not(:disabled):active { transform: scale(0.98); }
+        .spay-root button:focus-visible, .spay-root a:focus-visible, .spay-root select:focus-visible, .spay-root input:focus-visible, .spay-root textarea:focus-visible, .spay-root [role="button"]:focus-visible { outline: 2px solid var(--sp-focus); outline-offset: 2px; }
+        .spay-root button:disabled { cursor: not-allowed; }
+        .spay-link-btn:hover { filter: brightness(0.96); }
+        .spay-trend-bar:hover { filter: brightness(0.93); }
+        .spay-trend-chart { background-image: linear-gradient(to top, var(--sp-line) 1px, transparent 1px); background-size: 100% 100%; background-repeat: no-repeat; background-position: 0 calc(100% - 20px); }
+        .spay-overview-limit .spay-limit-row:first-of-type { border-top: none !important; padding-top: 0 !important; }
 
         @media (min-width: 1050px) {
           .spay-avatar-btn { display: none !important; }
@@ -4471,7 +4516,8 @@ export default function App() {
               "header header header"
               "forecast forecast mascot"
               "summary trends upcoming"
-              "limit trends upcoming";
+              "summary trends limit";
+            grid-template-rows: auto auto min-content 1fr;
             gap: 20px;
             align-items: start;
           }
@@ -4479,6 +4525,7 @@ export default function App() {
           .spay-overview-header { grid-area: header; margin-top: 26px !important; }
           .spay-overview-header > div:first-child > p:first-child { font-size: 44px !important; }
           .spay-overview-forecast { grid-area: forecast; padding: 26px 30px 24px !important; align-self: stretch; }
+          .spay-overview-forecast .spay-forecast-value { font-size: 44px !important; }
           .spay-overview-mascot { grid-area: mascot; align-self: stretch; display: flex; }
           .spay-overview-mascot .spay-mascot-card { margin: 0 !important; flex: 1; }
           .spay-overview-mascot .spay-mascot-img { width: 118px !important; height: 140px !important; }
