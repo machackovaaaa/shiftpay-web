@@ -1296,7 +1296,7 @@ function OverviewScreen({ employers, shiftTypes, shifts, userName, avatar, onOpe
               return <option key={key} value={key}>{label}</option>;
             })}
           </select>
-          <AvatarButton id={avatar} onClick={onOpenSettings} />
+          {/* profil jen v dolní liště / menu */}
 
         </div>
       </div>
