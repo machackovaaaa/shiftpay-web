@@ -3610,7 +3610,7 @@ function SettingsScreen({ employers, shiftTypes, onAddShiftType, onEditShiftType
   );
 }
 
-function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live }) {
+function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live, onLogout }) {
   const items = [
     { id: "overview", label: "Přehled", Icon: Home },
     { id: "shifts", label: "Směny", Icon: Clock },
@@ -3648,6 +3648,7 @@ function SideNav({ active, setActive, onAdd, onStart, avatar, userName, live }) 
         <p style={{ fontSize: 15, fontWeight: 800, color: C.ink, margin: "8px 12px 0" }}>{buddy[1]}</p>
         <p style={{ fontSize: 12, color: C.sub, margin: "4px 14px 0", lineHeight: 1.4 }}>{buddy[2]}</p>
       </div>
+      <button onClick={onLogout} className="spay-sidenav-logout" style={{ marginTop: 10, border: "none", borderRadius: 12, background: "none", color: C.sub, padding: "10px 12px", fontSize: 14, fontWeight: 600, fontFamily: FONT, cursor: "pointer", display: "flex", alignItems: "center", gap: 9 }}><LogOut size={17} /> Odhlásit se</button>
     </aside>
   );
 }
@@ -4189,7 +4190,8 @@ export default function App() {
       return false;
     }
   });
-  const [active, setActive] = useState("overview");
+  const [active, setActiveRaw] = useState(() => { try { const t = sessionStorage.getItem("spay-tab"); return ["overview", "shifts", "calendar", "settings"].includes(t) ? t : "overview"; } catch { return "overview"; } });
+  const setActive = useCallback((t) => { setActiveRaw(t); try { sessionStorage.setItem("spay-tab", t); } catch {} }, []);
   const [authMode, setAuthMode] = useState(() => (window.matchMedia?.("(display-mode: standalone)")?.matches ? "signIn" : null));
   const [passwordRecovery, setPasswordRecovery] = useState(() => {
     const q = new URLSearchParams(window.location.search);
@@ -4440,6 +4442,7 @@ export default function App() {
         .spay-cal-chips { display: none; }
         .spay-shifts-month, .spay-settings-tip { display: none; }
         @keyframes spayPop { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+        .spay-sidenav-logout:hover { background: var(--sp-blue-soft) !important; color: #E5484D !important; }
 
         @media (min-width: 1050px) {
           .spay-avatar-btn { display: none !important; }
@@ -4540,7 +4543,7 @@ export default function App() {
         }
       `}</style>
       <TopBrandBar />
-      <SideNav active={active} setActive={setActive} avatar={avatarId} userName={userName} live={!!liveShift} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} />
+      <SideNav active={active} setActive={setActive} avatar={avatarId} userName={userName} live={!!liveShift} onAdd={() => { setNewShiftDate(null); setSheet("shift"); }} onStart={() => setSheet("start")} onLogout={() => supabase.auth.signOut()} />
       {liveShift && <LiveShiftBanner shift={liveShift} employer={liveEmployer} shiftType={liveShiftType} onStop={stopLiveShift} />}
       <div style={{ flex: 1 }}>
         {loading ? (
